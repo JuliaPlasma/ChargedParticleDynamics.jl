@@ -822,8 +822,9 @@ end
 
     # This block keeps its 1000 steps deliberately: it is where the long-time behaviour of the 3D
     # model is checked, now that the integration tests in `GuidingCenter3d.jl` run 100. The
-    # iteration cap is there because a handful of steps otherwise run to the library's limit of 1000
-    # and accounted for most of the block's runtime (48 s of 49 s on the Solov'ev case).
+    # iteration cap is there because a handful of steps otherwise run to the library's limit, 100
+    # iterations in GeometricSolvers; at the limit of 1000 in SimpleSolvers they take most of the
+    # block's runtime (48 s of 49 s on the Solov'ev case).
     #
     # `f_abstol` has to be stated because the library default is below this problem's round-off
     # floor, not because passing options would otherwise disturb the defaults: since
@@ -837,18 +838,20 @@ end
     # an unconfigured `integrate` delivers. That was the wrong criterion to hold this block to: the
     # package's own measurements put the round-off floor of the ITER-scale residual at
     # `‖ϑ‖ eps ≈ 3.5E-15`, so `8eps()` is unreachable there — `helpers/quiet_solver_warnings.jl` and
-    # `study_solver_tolerances.jl` both say so — and four steps of the Solov'ev X-point ran to the
-    # iteration cap chasing it. `1E-12` is what every other test module, script and example in the
-    # package uses, for the reasons set out on `options` in `GuidingCenter3d.jl`.
+    # `study_solver_tolerances.jl` both say so — and steps of the Solov'ev X-point run to the
+    # iteration cap chasing it, four on GeometricIntegrators 0.16 and six on 0.21. `1E-12` is what
+    # every other test module, script and example in the package uses, for the reasons set out on
+    # `options` in `GuidingCenter3d.jl`.
     #
     # Nothing is given up by stating it. The library defaults are still exercised, by the calls that
     # genuinely pass no options at all — `integrate(prob, Gauss(2))` earlier in this file, and the
     # three in `Plots.jl` — which are silent, and which each file asserts to be.
-    # The energy error here is identical at both tolerances (5.388E-15 on the X-point,
-    # 3.226E-10 on the medium tokamak), the medium tokamak is bit-identical throughout, and the
-    # X-point's constraint errors move by under a quarter of one order against five orders of slack
-    # in the bound below. What it buys is four fewer capped steps, four fewer suppressed warnings,
-    # and a block that no longer asks the solver for something it cannot deliver.
+    # On GeometricIntegrators 0.21 the energy error on the X-point is 4.3E-15 at `8eps()` and
+    # 6.1E-15 at `1E-12`, and 3.215E-10 on the medium tokamak at both; the medium tokamak's
+    # trajectory moves by 1.1E-12 at most, and the X-point's constraint errors move by under a
+    # quarter of one order against five orders of slack in the bound below. What it buys is seven
+    # fewer capped steps, six on the X-point and one on the medium tokamak, four fewer counted
+    # warnings, and a block that does not ask the solver for something it cannot deliver.
     options = (f_abstol = 1E-12, max_iterations = 50)
 
     for M in (GuidingCenter3d.SolovevIterXpoint, GuidingCenter3d.TokamakMediumCartesian)
@@ -858,14 +861,15 @@ end
         # `MidpointExtrapolation(5)` this used to request was 70% of the block's runtime while
         # leaving the trajectory bit-identical. See `GuidingCenter3d.jl`.
         #
-        # At the `8eps()` this block used to request, four of these thousand steps on the Solov'ev
-        # X-point ran to the iteration cap: steps 261, 262, 263 and 271, where the orbit crosses
-        # `b₁ = 0` — `b₁` runs 3.6E-5, 1.0E-5, -1.5E-5 against a typical -5.9E-3 — so `λₒ ∝ b₁`
-        # collapses and the residual is badly scaled. They did not converge at *any* iteration
-        # budget: 50, 100, 200 and 1000 all terminated at the cap and all four gave a bit-identical
+        # At `8eps()`, on GeometricIntegrators 0.16 with SimpleSolvers, four of these thousand steps
+        # on the Solov'ev X-point ran to the iteration cap: steps 261, 262, 263 and 271, where the
+        # orbit crosses `b₁ = 0` — `b₁` runs 3.6E-5, 1.0E-5, -1.5E-5 against a typical -5.9E-3 —
+        # so `λₒ ∝ b₁` collapses and the residual is badly scaled. They did not converge at *any*
+        # iteration budget: 50, 100, 200 and 1000 all terminated at the cap and all four gave a bit-identical
         # final state, while the mean iteration count over the run rose from 1.25 to 5.05. That is
         # why the cap is 50 and not higher, and why the fix was the tolerance rather than the budget.
-        # At `1E-12` nothing caps and every step converges in one iteration.
+        # On GeometricIntegrators 0.21 the capped steps at `8eps()` are 293 to 298. At `1E-12`
+        # nothing caps on either version, and on 0.16 every step converges in one iteration.
         sol = integrate(prob, PartitionedGauss(2); options...)
 
         _, eerr = M.compute_energy_error(sol)
