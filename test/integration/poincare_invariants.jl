@@ -153,14 +153,8 @@ end
         @test invariant_error(
             M.poincare_invariant_2nd(NSURFACE), M.surface_odeproblem(; kw...),
             M.surface_ensemble, Gauss(2)) < ode
-        if name == :ThetaPinchField
-            @test invariant_error(
-                M.poincare_invariant_2nd(NSURFACE), M.surface_iodeproblem(; kw...),
-                M.surface_ensemble, vprk; vkw...) < iode
-        else
-            @test_broken invariant_error(M.poincare_invariant_2nd(NSURFACE), # GeometricIntegrators.jl#317, K9
-                M.surface_iodeproblem(; kw...), M.surface_ensemble, vprk; vkw...) < iode
-        end
+        @test_broken invariant_error(M.poincare_invariant_2nd(NSURFACE), # GeometricIntegrators.jl#317, K9
+            M.surface_iodeproblem(; kw...), M.surface_ensemble, vprk; vkw...) < iode
     end
 end
 

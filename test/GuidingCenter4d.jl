@@ -40,8 +40,9 @@ export test_guiding_center_4d
 #   SolovevIterXpoint.iodeproblem      Δt = 1E-1 over t ∈ [0, 1E1]. At the declared default the
 #                                      variational and `ode` orbits agree — the projection made them
 #                                      consistent — but their shared energy error is O(1), and
-#                                      `deeply_passing` emits 39 line-search-at-round-off messages
-#                                      that no f_abstol between 1E-12 and 1E-10 removes.
+#                                      on GeometricIntegrators 0.18 with SimpleSolvers
+#                                      `deeply_passing` emitted 39 line-search-at-round-off
+#                                      messages that no f_abstol between 1E-12 and 1E-10 removed.
 #   TokamakSmallCartesian.iodeproblem  Δt = 10 over t ∈ [0, 1E3]. The variational forms do not
 #   TokamakSmallCylindrical.iodeproblem_dg   converge at the declared Δt = 500: `deeply_passing`
 #                                      reaches 3.2E+41 with 495 capped steps, against 6.1E-4 and
@@ -99,8 +100,9 @@ end
     # The other four keep `Δt = 1E-1`. At the module default the variational orbits agree with the
     # `ode` ones to three digits in energy error (5.804 against 5.808 for `deeply_passing`) — that
     # is, the projection has made the two formulations consistent — but the shared error is O(1),
-    # and `deeply_passing` emits 39 line-search-at-round-off messages there which no `f_abstol`
-    # between 1E-12 and 1E-10 removes. `Δt = 1E-1` is where this equilibrium is actually resolved.
+    # and on GeometricIntegrators 0.18 with SimpleSolvers `deeply_passing` emitted 39
+    # line-search-at-round-off messages there which no `f_abstol` between 1E-12 and 1E-10 removed.
+    # `Δt = 1E-1` is where this equilibrium is actually resolved.
     test_guiding_center_4d(iodeproblem(initial_conditions_trapped()))
     test_guiding_center_4d(iodeproblem(
         initial_conditions_barely_passing(); timestep = 1E-1, timespan = (0, 1E1)))
@@ -231,13 +233,15 @@ end
     # `Δt = 1E1` and 6.2E+25 at `Δt = 1E0`, with `|R|` reaching 1.3E+5 against a machine radius of
     # 2.5. The solver then reaches the iteration cap on 97 % of steps — but that is the *symptom*.
     # It is being asked to solve for a state that has already left the device, and no solver setting
-    # repairs it: `DogLeg` throws on the NaN direction for all four orbits, `StrongWolfe` and
-    # `Static` throw a `SingularException` or cap just as hard, and `PartitionedGauss(2)` is singular.
+    # repairs it: on GeometricIntegrators 0.18, SimpleSolvers' `DogLeg` threw on the NaN direction
+    # for all four orbits, its `StrongWolfe` and `Static` line searches threw a `SingularException`
+    # or capped just as hard, and `PartitionedGauss(2)` was singular.
     #
     # `SymmetricProjection` is what fixes it, because it constrains exactly the drift off `p = ϑ(q)`
     # that the parasitic mode feeds on. All four orbits then integrate silently and stay bounded at
-    # `|R| ≤ 6.5`, the same excursion `Gauss(2)` gives. `MidpointProjection` is not sufficient: it
-    # holds `barely_trapped` but throws on the NaN direction for the other three.
+    # `|R| ≤ 6.5`, the same excursion `Gauss(2)` gives. `MidpointProjection` is not sufficient: on
+    # GeometricIntegrators 0.18 it held `barely_trapped` but threw on the NaN direction for the
+    # other three.
     #
     # Note what this does and does not buy. It restores *stability*, not accuracy: the projected
     # energy error is O(1) against the `odeproblem`'s 1.9E-3 over the same span. These calls assert
