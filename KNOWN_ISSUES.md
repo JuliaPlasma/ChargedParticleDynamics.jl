@@ -122,3 +122,21 @@
   macOS give correct values. Which compiler pass fails is not established.
 - **kind:** upstream
 - **found:** #62
+
+### K9 · An ensemble of a projected method raises a `MethodError` on GeometricIntegrators 0.21.
+
+- **location:** `test/integration/poincare_invariants.jl` `@test_broken invariant_error(M.poincare_invariant_1st(NLOOP),`
+- **evidence:** The ensemble `integrate` of GeometricIntegratorsBase 0.8.1 builds each member as
+  `GeometricIntegrator(member, method(int), caches(int), solver(int), iguess(int))`
+  (`src/integrator.jl:235-236`). GeometricIntegrators 0.21.0 defines
+  `caches(int::ProjectionIntegrator)` as a function of its own (`src/projections/projection.jl:123`),
+  which does not extend GeometricIntegratorsBase's, so the call fails before the first step; even
+  with the method, the 5-argument constructor drops the projection's sub-integrator. Integrating
+  `SymmetricField.loop_ensemble` of the 4D guiding centre with `SymmetricProjection(VPRKGauss(2))`
+  raises `MethodError: no method matching caches(::GeometricIntegrators.Integrators.ProjectionIntegrator{…})`.
+  The loop and surface assertions of the projected method in the 4D testset of
+  `test/integration/poincare_invariants.jl` are therefore `@test_broken` for the six models other
+  than the theta pinch, 12 assertions in all; a fix shows as an Unexpected Pass. Upstream issue:
+  JuliaGNI/GeometricIntegrators.jl#317.
+- **kind:** upstream
+- **found:** 2026-12-12
