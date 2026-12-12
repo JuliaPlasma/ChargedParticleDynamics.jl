@@ -32,7 +32,7 @@ using Test
 export invariant, invariant_error
 export NLOOP, NSURFACE, SMALL, TEST_SETTINGS
 
-const OPTIONS = (f_abstol = 1E-12, max_iterations = 50, warn_iterations = 50)
+const OPTIONS = (f_abstol = 1E-12, max_iterations = 50)
 
 const NLOOP = 200
 const NSURFACE = 351
@@ -138,16 +138,29 @@ end
 
         @test invariant_error(M.poincare_invariant_1st(NLOOP), M.loop_odeproblem(; kw...),
             M.loop_ensemble, Gauss(2)) < ode
-        @test invariant_error(M.poincare_invariant_1st(NLOOP), M.loop_iodeproblem(; kw...),
-            M.loop_ensemble, vprk; vkw...) < iode
+        # The ensemble of a projected method raises a `MethodError` on GeometricIntegrators 0.21;
+        # see K9 in `KNOWN_ISSUES.md`. The theta pinch runs the unprojected method and passes.
+        if name == :ThetaPinchField
+            @test invariant_error(
+                M.poincare_invariant_1st(NLOOP), M.loop_iodeproblem(; kw...),
+                M.loop_ensemble, vprk; vkw...) < iode
+        else
+            @test_broken invariant_error(M.poincare_invariant_1st(NLOOP), # GeometricIntegrators.jl#317, K9
+                M.loop_iodeproblem(; kw...), M.loop_ensemble, vprk; vkw...) < iode
+        end
 
         isdefined(M, :surface_odeproblem) || continue
         @test invariant_error(
             M.poincare_invariant_2nd(NSURFACE), M.surface_odeproblem(; kw...),
             M.surface_ensemble, Gauss(2)) < ode
-        @test invariant_error(
-            M.poincare_invariant_2nd(NSURFACE), M.surface_iodeproblem(; kw...),
-            M.surface_ensemble, vprk; vkw...) < iode
+        if name == :ThetaPinchField
+            @test invariant_error(
+                M.poincare_invariant_2nd(NSURFACE), M.surface_iodeproblem(; kw...),
+                M.surface_ensemble, vprk; vkw...) < iode
+        else
+            @test_broken invariant_error(M.poincare_invariant_2nd(NSURFACE), # GeometricIntegrators.jl#317, K9
+                M.surface_iodeproblem(; kw...), M.surface_ensemble, vprk; vkw...) < iode
+        end
     end
 end
 

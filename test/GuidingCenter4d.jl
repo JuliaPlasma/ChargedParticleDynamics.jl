@@ -13,7 +13,7 @@ using Test
 
 # See `GuidingCenter3d.jl` for why `f_abstol` has to stay above the residual's round-off
 # floor and why `f_reltol` is left at its default.
-const options = (f_abstol = 1E-12, max_iterations = 50, warn_iterations = 50)
+const options = (f_abstol = 1E-12, max_iterations = 50)
 
 export test_guiding_center_4d
 

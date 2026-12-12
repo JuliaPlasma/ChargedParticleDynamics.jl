@@ -2,22 +2,27 @@
 # Count the nonlinear-solver warnings the test suite provokes, per test file, and keep all but the
 # first of each file out of the log. There should be none, and each test file asserts it at its end.
 #
-# `SimpleSolvers` warns when a solve reaches `warn_iterations`, and once per line search that cannot
-# find a step satisfying the sufficient-decrease condition. Both are counted per test file, and each
-# test file then *asserts* that its count is zero. The first message of a test file reaches the log
-# with a `caller` field, the test-file lines that led to it, so that a failing count names the solve
-# that warned; the rest are dropped. The suppression is what keeps a regression from flooding the
-# log on its way to failing that assertion.
+# The run loop of `GeometricIntegratorsBase` 0.8 warns, from its own module, when a step's nonlinear
+# solve fails: at the failures 1, 2, 4, 8, … of a run for a solve that reaches `max_iterations`,
+# stalls or fails its line search, naming the code, the step, the iterations and the residual norm;
+# and once for a non-finite or singular solve or a NaN in the solution, which end the run. Its
+# Hermite extrapolation warns from the same module when two points of its history are identical.
+# Every such message below `Error` is counted per test file, and each test file then *asserts* that
+# its count is zero. The first message of a test file reaches the log with a `caller` field, the
+# test-file lines that led to it, so that a failing count names the solve that warned; the rest are
+# dropped. The suppression is what keeps a regression from flooding the log on its way to failing
+# that assertion.
 #
-# That assertion is the point, and it rests on `SimpleSolvers` 0.10: a converging solve is silent,
-# and a solve that cannot converge says so once, naming the residual it achieved. Anything that
+# That assertion is the point, and it rests on the run loop: a step whose solve converges is
+# silent, and a step whose solve fails says so, naming the residual it achieved. Anything that
 # appears is therefore attributable, and a file that starts warning is a real change rather than
 # noise — a tolerance that has slipped below a residual floor, or a step at which the integrators
-# no longer converge.
+# no longer converge. `integration/quiet_solver_warnings.jl` checks that the filter catches these
+# messages and passes on those of other modules.
 #
-# `SimpleSolvers` is not a dependency of this environment — it reaches the suite through
-# `GeometricIntegrators` — so its messages are identified by the name of the module they originate
-# from rather than by importing it.
+# `GeometricIntegratorsBase` is not a direct dependency of this environment — it reaches the suite
+# through `GeometricIntegrators` — so its messages are identified by the name of the module they
+# originate from rather than by importing it.
 #
 # ## Why the count is zero, and what would make it rise again
 #
@@ -59,7 +64,7 @@ using Logging
 export quiet_solver_warnings!, suppressed_warning_count, suppressed_warning_counts
 export current_test_file!
 
-const QUIET_MODULES = (:SimpleSolvers,)
+const QUIET_MODULES = (:GeometricIntegratorsBase,)
 const TEST_DIR = dirname(@__DIR__)
 const COUNTS = Dict{String, Int}()
 const CURRENT = Ref("<startup>")
@@ -85,7 +90,7 @@ function Logging.handle_message(logger::QuietLogger, level, message, _module, gr
     if level < Logging.Error && nameof(_module) ∈ QUIET_MODULES
         n = COUNTS[CURRENT[]] = get(COUNTS, CURRENT[], 0) + 1
         n == 1 || return nothing
-        # The message names its place in SimpleSolvers; the frames in the test files name the
+        # The message names the step and the residual; the frames in the test files name the
         # call that reached it.
         caller = [relpath(String(fr.file), TEST_DIR) * ":" * string(fr.line)
                   for fr in stacktrace()

@@ -849,7 +849,7 @@ end
     # X-point's constraint errors move by under a quarter of one order against five orders of slack
     # in the bound below. What it buys is four fewer capped steps, four fewer suppressed warnings,
     # and a block that no longer asks the solver for something it cannot deliver.
-    options = (f_abstol = 1E-12, max_iterations = 50, warn_iterations = 50)
+    options = (f_abstol = 1E-12, max_iterations = 50)
 
     for M in (GuidingCenter3d.SolovevIterXpoint, GuidingCenter3d.TokamakMediumCartesian)
         prob = M.hodeproblem(M.initial_conditions_barely_passing(); timestep = 0.1, timespan = (
