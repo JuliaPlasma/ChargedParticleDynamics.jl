@@ -1,6 +1,5 @@
 using GeometricIntegrators
 using LinearAlgebra
-using SimpleSolvers
 
 using ChargedParticleDynamics
 using ChargedParticleDynamics: InitialConditions, charged_particle, guiding_center,
@@ -32,10 +31,9 @@ q₀, μ = guiding_center(ics)
 parameters = (field = field, μ = μ)
 
 # `f_abstol` is an absolute bound on the residual and has to stay above its round-off floor, which
-# for these ITER-scale models is `‖ϑ‖ eps`. The 1E-14 this script used to ask for is below it, so
-# the solver had no reachable stopping criterion and the line search ran to its iteration limit on
-# every step.
-options = (f_abstol = 1E-12, max_iterations = 50, warn_iterations = 50)#, linesearch = Bisection()
+# for these ITER-scale models is `‖ϑ‖ eps`; below it the solver has no reachable stopping
+# criterion and every solve runs to its iteration limit.
+options = (f_abstol = 1E-12, max_iterations = 50)
 
 Δt1 = 0.01
 Δt2 = 0.1

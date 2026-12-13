@@ -266,8 +266,9 @@ which comes to ``1.8 \times 10^{-15}`` for the 4D guiding centre and Pauli solve
 than merely conservative. Caller options are merged into that default, not substituted for it, so
 passing one option does not disturb the others.
 
-`f_reltol` is deliberately left at its `SimpleSolvers` default of ``\sqrt{\varepsilon}``: its
-relative term ``f_{reltol} \|F(x_0)\|`` is what lets a large-magnitude solve converge at all.
+`f_reltol` is left at the `GeometricIntegratorsBase` default of ``0``, so `f_abstol` alone ends a
+solve. The relative term ``f_{reltol} \|F(x_0)\|`` does not rescue an `f_abstol` below the floor
+anyway: after a good initial guess it lies below the floor too.
 
 See [Findings](@ref) for the measurements behind these numbers.
 

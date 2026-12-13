@@ -1,5 +1,5 @@
 using GeometricIntegrators
-using SimpleSolvers
+import GeometricSolvers
 
 using ElectromagneticFields: b♭
 
@@ -9,12 +9,11 @@ using ChargedParticleDynamics.GuidingCenter3d.Dipole3d: FIELD, hamiltonian, g₁
                                                         default_constraints
 
 # `f_abstol` has to sit above the round-off floor of the residual, which for the variational
-# residual is `‖ϑ‖ eps`. `Dipole3d` ships `‖p‖ ≈ 152`, i.e. a floor of `3.4E-14`, so the `8eps() =
-# 1.8E-15` this asked for was unreachable and every solve stagnated there. `1E-12` is the value the
-# test suite and the other scripts use; see the comment on `options` in
-# `test/GuidingCenter3d.jl`. `verbosity` is left at its default of 1 deliberately: this is
-# an exploratory script and the solver's report of what it achieved is the point.
-const options = (f_abstol = 1E-12, verbosity = 1)
+# residual is `‖ϑ‖ eps`. `Dipole3d` ships `‖p‖ ≈ 152`, i.e. a floor of `3.4E-14`, so a bound such
+# as `8eps() = 1.8E-15` is unreachable. `1E-12` is the value the test suite and the other scripts
+# use; see the comment on `options` in `test/GuidingCenter3d.jl`. A step whose solve fails is
+# reported by the warning of `integrate`.
+const options = (f_abstol = 1E-12,)
 
 equ = hodeproblem(initial_conditions_dipole())
 # equ = hodeproblem(initial_conditions_dipole(); timestep=0.003)
@@ -23,9 +22,8 @@ equ = hodeproblem(initial_conditions_dipole())
 sol = integrate(equ, PartitionedGauss(1); options...)
 # sol = integrate(equ, PartitionedGauss(1); initialguess=NoInitialGuess(), options...)
 # sol = integrate(equ, PartitionedGauss(1); initialguess=MidpointExtrapolation(2), options...)
-# sol = integrate(equ, PartitionedGauss(1); initialguess=NoInitialGuess(), linesearch=Bisection(), options...)
-# sol = integrate(equ, PartitionedGauss(1); initialguess=NoInitialGuess(), linesearch=BierlaireQuadratic(), options...)
-# sol = integrate(equ, PartitionedGauss(1); solver=PicardMethod(), linesearch=Static(), options...)
+# sol = integrate(equ, PartitionedGauss(1); initialguess=NoInitialGuess(), solver=GeometricSolvers.Newton(; globalization=GeometricSolvers.Bisection()), options...)
+# sol = integrate(equ, PartitionedGauss(1); initialguess=NoInitialGuess(), solver=GeometricSolvers.Newton(; globalization=GeometricSolvers.Backtracking()), options...)
 # sol = integrate(equ, PartitionedGauss(2); initialguess=NoInitialGuess(), options...)
 # sol = integrate(equ, PartitionedGauss(2); initialguess=MidpointExtrapolation(2), options...)
 # sol = integrate(equ, IRK3(); options...)

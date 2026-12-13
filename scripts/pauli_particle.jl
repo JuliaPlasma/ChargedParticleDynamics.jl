@@ -26,9 +26,9 @@ method = Gauss(1)
 # Pauli residual carries the momentum equation `p = ϑ(q)`, whose scale is set by the one-form, so
 # that floor is `‖ϑ‖ eps` — of order 1E-14 for the ITER-scale equilibria. Asking for 1E-14, as this
 # script used to, leaves the solver no reachable criterion and it runs to its iteration limit on
-# most steps. `f_reltol` is deliberately left at the `SimpleSolvers` default: its relative term is
-# what lets a large-magnitude solve converge at all. See `test/GuidingCenter3d.jl`.
-options = (f_abstol = 1E-12, max_iterations = 50, warn_iterations = 50)
+# most steps. `f_reltol` is left at the `GeometricIntegratorsBase` default of `0`, so `f_abstol`
+# alone decides when a solve has converged. See `test/GuidingCenter3d.jl`.
+options = (f_abstol = 1E-12, max_iterations = 50)
 
 # Create partitioned ODE (Hamilton's equations) and implicit ODE (Euler-Lagrange equations)
 pode = prob.podeproblem()

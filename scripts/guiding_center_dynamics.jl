@@ -36,7 +36,7 @@ method = Gauss(2)
 
 # Solver options, splatted into `integrate` as keywords. See the comment in `pauli_particle.jl`
 # for why `f_abstol` has to stay above the round-off floor of the residual.
-options = (f_abstol = 1E-12, max_iterations = 50, warn_iterations = 50)
+options = (f_abstol = 1E-12, max_iterations = 50)
 
 # The explicit form, ẋ = v(x), and the implicit one built from the one-form ϑ = A + u b. The two
 # describe the same system; the second is the one the variational integrators apply to.
