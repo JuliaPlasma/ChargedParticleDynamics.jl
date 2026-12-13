@@ -35,6 +35,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `VPRKGauss(2)` in `test/integration/poincare_invariants.jl` are `@test_broken`: those ensembles
   raise a `MethodError` on GeometricIntegrators 0.21 (`KNOWN_ISSUES.md` K9,
   JuliaGNI/GeometricIntegrators.jl#317).
+- **`scripts/` and the documentation run on GeometricIntegrators 0.21.** `scripts/Project.toml`
+  bounds GeometricIntegrators at `"0.21"` and depends on GeometricSolvers `"0.1.8"` in place of
+  SimpleSolvers and GeometricIntegratorsBase; `docs/Project.toml` bounds GeometricIntegrators at
+  `"0.21"`. The solver options of the scripts and of `docs/src/examples/iter_cylindrical.md` drop
+  `warn_iterations` and `verbosity`, which GeometricIntegratorsBase 0.8 refuses.
+  `scripts/study_solver_tolerances.jl` and `scripts/study_guiding_center_3d_conditioning.jl` read
+  each step's iteration count and return code from the `callback` of `integrate`, in place of
+  matching SimpleSolvers' warning text, and treat a run that ends before its last step as diverged.
+  Both were re-run, and their printed conclusions and `docs/src/findings.md` follow the new numbers:
+  under GeometricSolvers an `f_abstol` below the residual floor of the ITER-size 4D guiding centre
+  runs 87 of 200 steps to the iteration cap, where SimpleSolvers 0.10 stopped after a few stalled
+  iterations, and the canonicalised form on `SolovevSymmetricField` now ends with `NONFINITE` at
+  step 3. The tolerance study gains a row with `f_reltol = √eps` and measures the
+  `SolovevSymmetricField` iteration counts that it used to quote. Every script in `scripts/` runs to
+  its end on the new environment, which closes K5; the printed conclusions of the six other studies
+  were not compared with their new output (K10).
+
+### Fixed
+
+- `scripts/study_guiding_center_3d_conditioning.jl` called `M.fieldpoint` on the equilibrium module,
+  which has no such function, and stopped in its first section; it calls
+  `GuidingCenter3d.fieldpoint`.
 
 
 ## [0.5.3] - 2026-11-15

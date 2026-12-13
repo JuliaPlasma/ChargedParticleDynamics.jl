@@ -56,26 +56,6 @@
 - **kind:** docs
 - **found:** 2026-09-26
 
-### K5 · The `scripts/` environment is bounded to releases that its scripts have not run against.
-
-- **location:** `scripts/Project.toml`
-- **evidence:** The floor raise to GeometricBase 0.15 sets `ElectromagneticFields = "0.9.1"`,
-  `GeometricIntegrators = "0.18.6"`, `GeometricIntegratorsBase = "0.6.9"` and
-  `SimpleSolvers = "0.14.1"`. The old bounds were `"0.9"`, `"0.17"`, `"0.5.1"` and `"0.10"`, so the
-  skipped versions are GeometricIntegrators 0.18.0–0.18.5, GeometricIntegratorsBase 0.6.0–0.6.8
-  and SimpleSolvers 0.11–0.14.0. No script source was changed and none was run. Known risks from
-  the skipped CHANGELOGs: SimpleSolvers 0.11 removes `Backtracking`'s `α₀`; SimpleSolvers 0.12
-  stops the line-search warnings inside `solver_step!`, so the warning string matches of
-  `scripts/study_solver_tolerances.jl` and `scripts/study_guiding_center_3d_conditioning.jl` can
-  silently match nothing; SimpleSolvers 0.13 changes the default linear solver for LAPACK element
-  types. GeometricIntegrators 0.18.0 renames `SymplecticEulerA` and `SymplecticEulerB` to
-  `SymplecticEulerARK` and `SymplecticEulerBRK`; `scripts/pauli_particle.jl:18–19` names the old
-  types in two commented-out lines, which break when they are uncommented.
-- **follow-up:** resolve the environment, run each script, and fix the callers in a later pull
-  request.
-- **kind:** not verified
-- **found:** 2026-10-02
-
 ### K7 · `integration/model_agreement.jl` does not finish on Julia 1.14.0-beta1 and on nightly.
 
 - **location:** `test/integration/model_agreement.jl`
@@ -140,3 +120,19 @@
   JuliaGNI/GeometricIntegrators.jl#317.
 - **kind:** upstream
 - **found:** 2026-12-12
+
+### K10 · The printed conclusions of six studies and their sections of `docs/src/findings.md` are not compared with their output on GeometricIntegrators 0.21.
+
+- **location:** `scripts/`
+- **evidence:** Every script in `scripts/` runs to its end on GeometricIntegrators 0.21.1 with
+  GeometricSolvers 0.1.8 (2026-12-13, aarch64, Julia 1.13.5). Of the studies, only
+  `study_solver_tolerances.jl` and `study_guiding_center_3d_conditioning.jl` had their printed
+  text and their sections of `docs/src/findings.md` rewritten from the new output.
+  `study_gyrokinetic_rescaling.jl`, `study_invariant_conservation.jl`, `study_model_agreement.jl`,
+  `study_poincare_invariants.jl`, `study_toroidal_momentum.jl` and `study_volume_preservation.jl`
+  print conclusions that were measured under SimpleSolvers. Two runs
+  warn where no such warning is recorded: `study_invariant_conservation.jl` reaches the cap of 100
+  iterations at the steps 293, 295 and 297 of one run, at residual norms of 4.6e-15 to 2.5e-14, and
+  `guiding_center_3d_constraint.jl` reaches the cap of 50 at step 542 at a residual norm of 0.045.
+- **kind:** not verified
+- **found:** 2026-12-13
