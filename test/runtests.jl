@@ -8,7 +8,8 @@ const TESTS = [
         "Guiding centre 4D" => "GuidingCenter4d.jl",
         "Gyrokinetics 4D" => "GyroKinetics4d.jl",
         "Pauli particle 3D" => "PauliParticle3d.jl",
-        "Model agreement" => "integration/model_agreement.jl"
+        "Model agreement" => "integration/model_agreement.jl",
+        "Solver-warning filter" => "integration/quiet_solver_warnings.jl"
     ],
     "quality" => [
         "Aqua" => "quality/aqua.jl",

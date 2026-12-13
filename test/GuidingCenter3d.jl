@@ -20,16 +20,13 @@ using Test
 # with the stage system, `f_abstol = max(8, solversize(method, problem)) * eps(datatype(problem))`,
 # which is `1.8E-15`–`2.7E-15` for the methods used here.
 #
-# `max_iterations` bounds the damage should a future equilibrium have a larger `‖ϑ‖`, and
-# `warn_iterations` matches it so that reaching the cap is reported — at its default of 1000 it could
-# never fire below the cap. Stagnation is not what the cap is for: `SimpleSolvers` stops a solve that
-# cannot move its iterate after `max_stalls = 2` steps. It is for solves that are genuinely still
-# iterating, which on `GuidingCenter4d.SolovevSymmetricField` neither converge nor stall.
+# `max_iterations` bounds the damage should a future equilibrium have a larger `‖ϑ‖`. A step whose
+# solve reaches the cap is reported by `GeometricIntegratorsBase`, which warns at the failures 1, 2,
+# 4, … of a run; a solve that stalls is reported the same way, with its own code.
 #
-# `f_reltol` is deliberately left at the `SimpleSolvers` default of `√eps`. Its relative term
-# `f_reltol ‖F(x₀)‖` is what lets a large-magnitude solve converge at all, and pinning it to `1E-15`
-# alongside `f_abstol` removed the only criterion these problems could still meet.
-const options = (f_abstol = 1E-12, max_iterations = 50, warn_iterations = 50)
+# `f_reltol` is left at the `GeometricIntegratorsBase` default of `0`, so the absolute bound
+# `f_abstol` alone decides when a solve has converged.
+const options = (f_abstol = 1E-12, max_iterations = 50)
 
 export test_guiding_center_3d
 
@@ -140,9 +137,8 @@ end
     # 3.4E-14 at the `‖p‖ ≈ 150` of this orbit. With `f_abstol = 0` and `f_reltol = 1E-12`, so that
     # the solves have to stop on the floor, it reaches 4.5E-12 under Julia 1.12 and 4.8E-12 under
     # 1.14 on aarch64, against 2.8E-13 for `hodeproblem` and 5.9E-14 for `hodeproblem_compact`. The
-    # file's `f_abstol = 1E-12` lies inside that range: most canonical solves meet it, the others
-    # converge only through the relative term, and a step whose initial guess is good enough to put
-    # that term below the floor spends the whole budget, 1.16E-12 on x86_64 under 1.14. `1E-10`
+    # file's `f_abstol = 1E-12` lies inside that range, and with `f_reltol = 0` a canonical solve
+    # whose floor lies above it spends the whole budget. `1E-10`
     # clears the highest floor by a factor of twenty and costs nothing visible: the trajectory stays
     # within 4E-12 relative of the one at `1E-12`, with the same `max|g¹|` and energy error.
     test_guiding_center_3d(hodeproblem(initial_conditions_dipole()))
