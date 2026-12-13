@@ -9,8 +9,9 @@ using ChargedParticleDynamics.GuidingCenter3d.Dipole3d: FIELD, hamiltonian, g₁
 
 # `f_abstol` has to sit above the round-off floor of the residual, which for the variational
 # residual is `‖ϑ‖ eps`. `Dipole3d` ships `‖p‖ ≈ 152`, i.e. a floor of `3.4E-14`, so a bound such
-# as `8eps() = 1.8E-15` is unreachable. `1E-12` is the value the test suite and the other scripts use; see the comment on `options` in
-# `test/GuidingCenter3d.jl`. A step whose solve fails is reported by the warning of `integrate`.
+# as `8eps() = 1.8E-15` is unreachable. `1E-12` is the value the test suite and the other scripts
+# use; see the comment on `options` in `test/GuidingCenter3d.jl`. A step whose solve fails is
+# reported by the warning of `integrate`.
 const options = (f_abstol = 1E-12,)
 
 equ = hodeproblem(initial_conditions_dipole())
