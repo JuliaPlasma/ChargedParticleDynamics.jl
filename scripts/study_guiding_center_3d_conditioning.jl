@@ -426,19 +426,19 @@ function costs()
     Between the formulations there is a great deal to choose. Taking the Hamilton-Dirac form as unity:
 
       compact, literal    1.06-1.12   it drops the multipliers for a single bracket ratio
-      compact, :parallel  1.16-1.31   the regularised denominator averages all three brackets, so it
+      compact, :parallel  1.16-1.29   the regularised denominator averages all three brackets, so it
                                       evaluates nine bracket terms where the literal form evaluates three
-      canonicalised        4.9-7.2    ∂λ/∂q and ∂λ/∂p need every second derivative of the field
+      canonicalised        4.9-7.0    ∂λ/∂q and ∂λ/∂p need every second derivative of the field
 
     The compact form is not cheaper than Hamilton-Dirac: with the field values read once per call and
     shared, its saving of bracket terms is worth almost nothing, and what shows instead is the extra
     work it does for its parallel velocity and the contraction in its momentum equation.
 
     The canonicalised form is still the one that matters: it buys exact symplecticity rather than
-    approximate, and section 2 shows it giving up as much as two or three orders of magnitude of energy
-    conservation and four of constraint conservation for it at these step sizes. Those are worst cases
-    and not typical ones — on TokamakSmallCartesian and TokamakSmallCylindrical it is within a factor of
-    two on both, and conserves energy slightly better.
+    approximate, and section 2 shows it giving up as much as three or four orders of magnitude of
+    energy conservation and five or six of constraint conservation for it at these step sizes. Those
+    are worst cases and not typical ones — on TokamakSmallCartesian and TokamakSmallCylindrical it is
+    better on both, by factors of 1.4 to 2.4.
 
     A ratio above is a statement about two right-hand sides only where both variants ask the solver for
     the same work, so the ranges exclude the two equilibria where they do not.
@@ -449,10 +449,10 @@ function costs()
     1.26 and the canonicalised form at 21.
 
     SolovevSymmetricField has no canonicalised row: that formulation loses the orbit there, the solve
-    of a step returns a non-finite state, and the run ends with a warning before its last step, so
-    section 2 reports it as diverged. Its other rows run at 1.0-1.1 iterations per stage.
+    of step 3 returns NONFINITE, and the run ends with a warning before its last step, so section 2
+    reports it as diverged. Its other rows run at 1.0-1.1 iterations per stage.
 
-    Every other row runs at exactly 1.0.""")
+    Every other row runs at 1.0.""")
 end
 
 function main()

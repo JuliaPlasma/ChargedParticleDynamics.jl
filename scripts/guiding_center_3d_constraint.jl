@@ -16,8 +16,8 @@ using ChargedParticleDynamics.GuidingCenter3d.TokamakMediumCartesian: FIELD, ham
 # using ChargedParticleDynamics.GuidingCenter3d.TokamakSmallToroidal: FIELD, hamiltonian, g₁, g₂, g₃, default_constraints
 
 # `f_abstol` is an absolute bound on the residual and has to stay above its round-off floor, which
-# for these models is `‖ϑ‖ eps`. The 1E-14 this script used to ask for is below it, so the solver
-# had no reachable criterion and the line search ran to its 1000-iteration limit on every step.
+# for these models is `‖ϑ‖ eps`; below it the solver has no reachable criterion and every solve
+# runs to its iteration limit.
 # `f_reltol` is left at the `GeometricIntegratorsBase` default of `0`, so `f_abstol` alone decides
 # when a solve has converged; see `test/GuidingCenter3d.jl`.
 const options = (f_abstol = 1E-12, max_iterations = 50)

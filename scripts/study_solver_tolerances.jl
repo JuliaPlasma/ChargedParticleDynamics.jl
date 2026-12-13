@@ -240,11 +240,11 @@ function tolerance_sweep()
     between 1E-15 and 1E-14 — exactly where section 1 puts its floor. Below the floor a solve does
     not stall out: it runs to `max_iterations` on a large share of the steps, so a tolerance below
     the floor multiplies the cost per step. `f_reltol = √eps` does not help it, because the relative
-    bound `f_reltol ‖F(x₀)‖` lies below 1E-15 when the initial guess is good.
+    bound `f_reltol ‖F(x₀)‖` lies below the floor when the initial guess is good.
 
-    The Pauli model and the medium tokamak sit above their floors at every setting. Below 1E-14 they
-    take about one more iteration per step, and `f_reltol = √eps` saves that iteration, because
-    their relative bound lies above 1E-15.
+    The Pauli model and the medium tokamak sit above their floors at every setting. Below 1E-14 the
+    Pauli model takes about one more iteration per step and the medium tokamak about 0.2 more, and
+    `f_reltol = √eps` saves them, because their relative bound lies above 1E-15.
 
     `f_abstol = 1E-12` with `f_reltol` at its default of 0 is comfortable for all three, and is what
     the test suite uses.""")
@@ -313,7 +313,7 @@ function step_costs()
     Once the tolerance is sound, the remaining spread has nothing to do with ITER: Newton converges
     in one or two iterations on every row. On the 3D `hodeproblem`, `MidpointExtrapolation(5)` as
     the initial guess costs more than the solve itself, about six times the step with the default
-    initial guess, and it buys no iteration. Without it, the 3D `hodeproblem` costs about 1.5 times
+    initial guess, and it buys no iteration. Without it, the 3D `hodeproblem` costs 1.1 to 1.5 times
     the Pauli `hodeproblem`.
 
     The cost is not nested ForwardDiff over the second derivatives of the Hamiltonian: `hodeproblem`

@@ -132,7 +132,11 @@
   `study_poincare_invariants.jl`, `study_toroidal_momentum.jl` and `study_volume_preservation.jl`
   print conclusions that were measured under SimpleSolvers. Two runs
   warn where no such warning is recorded: `study_invariant_conservation.jl` reaches the cap of 100
-  iterations at the steps 293, 295 and 297 of one run, at residual norms of 4.6e-15 to 2.5e-14, and
-  `guiding_center_3d_constraint.jl` reaches the cap of 50 at step 542 at a residual norm of 0.045.
+  iterations on at least four steps from step 293 of one run, at residual norms of 4.6e-15 to
+  2.5e-14 where it warns, and at step 957 of another, at 1.8e-14; `guiding_center_3d_constraint.jl`
+  reaches the cap of 50 at step 542 at a residual norm of 0.045. `integrate` warns at the failures 1,
+  2, 4, 8, … of a run, so a run can cap on more steps than it names. `study_poincare_invariants.jl`
+  ends with exit status 0, but writes 388 MB to stderr: 2,000,000 warnings "Hermite Extrapolation:
+  p's history[1] and history[2] are identical!", 30 MAXITERS warnings and 2 STALLED warnings.
 - **kind:** not verified
 - **found:** 2026-12-13

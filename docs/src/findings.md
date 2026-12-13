@@ -251,8 +251,8 @@ reached `|ΔH/H|` of 1.5e+228 and `max|gᵏ|` of 2.6e+114 over the hundred steps
 iterations per solve against 1.1 for the other formulations and the cap reached on most of them —
 which was a destroyed trajectory reported as a number rather than an error. On GeometricIntegrators
 0.21 the solve of step 3 returns `NONFINITE` and the run ends there with a warning; see the re-run
-below. The same orbit runs
-to completion under `hodeproblem` and `hodeproblem_compact` at 4.5e-12 and 2.4e-11. It is the only
+below. The same orbit runs to completion under `hodeproblem` and `hodeproblem_compact` at 4.5e-12
+and 2.4e-11. It is the only
 equilibrium where this happens, and it is a property of that formulation rather than of the constraint
 pair. This equilibrium is a cartesian chart and so untouched by the 0.7.0 field reversal.
 
@@ -369,8 +369,9 @@ was re-run on GeometricIntegrators 0.21.1, GeometricIntegratorsBase 0.8.1 and Ge
 `max_iterations = 50`.
 
 **Agreement.** The section-2 table stays at the same orders of magnitude: `SolovevIterXpoint`'s three
-pairs agree to 9e-16, with `|ΔH/H|` of 7.0e-16 where the table above has 8.7e-16, and `Dipole3d`'s two badly conditioned pairs hold the constraints to 5.6e-4 and 3.1e-4
-against 2.3e-6 for `:g12`, as before. The one change is `SolovevSymmetricField`'s canonicalised form:
+pairs agree to 9e-16, with `|ΔH/H|` of 7.0e-16 where the table above has 8.7e-16, and `Dipole3d`'s
+two badly conditioned pairs hold the constraints to 5.6e-4 and 3.1e-4 against 2.3e-6 for `:g12`, as
+before. The one change is `SolovevSymmetricField`'s canonicalised form:
 the solve of step 3 returns `NONFINITE`, the run ends there with a warning, and the study reports the
 row as diverged instead of a destroyed trajectory.
 
@@ -380,8 +381,8 @@ row as diverged instead of a destroyed trajectory.
 | formulation | SimpleSolvers (C above) | GeometricSolvers |
 |---|---|---|
 | compact, literal pair | 1.02 – 1.10 | 1.06 – 1.12 |
-| compact, `:parallel`  | 1.11 – 1.37 | 1.16 – 1.31 |
-| canonicalised         | 4.8 – 7.2   | 4.9 – 7.2   |
+| compact, `:parallel`  | 1.11 – 1.37 | 1.16 – 1.29 |
+| canonicalised         | 4.8 – 7.2   | 4.9 – 7.0   |
 
 Every row of these nine equilibria still runs at 1.0 Newton iterations per stage, so the solver does
 not enter the ratios. `Dipole3d` runs at 2.0–2.1 iterations on its Hamilton-Dirac and compact variants,
@@ -390,9 +391,11 @@ as before, but at 5.8 on the canonicalised one, against 4.1; its canonicalised r
 iterations, at residual norms of 5e-12 and 3.7e-12, just above `f_abstol`.
 
 **Conservation of the canonicalised form.** Against the Hamilton-Dirac form with the same pair, it is
-within a factor of two on both `|ΔH/H|` and `max|gᵏ|` on two equilibria, `TokamakSmallCartesian` and
-`TokamakSmallCylindrical`, where it also conserves energy slightly better; the statement above of five
-such equilibria does not hold on this run.
+better on both `|ΔH/H|` and `max|gᵏ|` on two equilibria, `TokamakSmallCartesian` and
+`TokamakSmallCylindrical`, by factors of 1.4 to 2.4, and worse on both on every other equilibrium
+where it runs. Its largest losses are a factor of 3.4e3 in `|ΔH/H|` on `TokamakMediumCylindrical` and
+4.9e5 in `max|gᵏ|` on `QuadraticPotentials3d`. The statement above of five equilibria within a factor
+of two does not hold on this run.
 
 ## The toroidal momentum of the guiding centre models
 
@@ -809,9 +812,9 @@ nothing.
 
 Under SimpleSolvers 0.10 the unreachable rows were cheap because of `max_stalls`: a solve whose
 iterate stopped moving gave up after two such steps rather than running to `max_iterations`.
-GeometricSolvers does not stop them so; see the re-run at the end of this section. What that is worth is visible by
-comparing the same workloads under GeometricIntegrators 0.16.10 / SimpleSolvers 0.9.2, which lacks
-it, with 0.17 / 0.10.1:
+GeometricSolvers does not stop them so; see the re-run at the end of this section. What the stop was
+worth is visible by comparing the same workloads under GeometricIntegrators 0.16.10 / SimpleSolvers
+0.9.2, which lacks it, with 0.17 / 0.10.1:
 
 | setting | GC4d `iode` 0.9.2 | 0.10.1 | Pauli3d `iode` 0.9.2 | 0.10.1 |
 |---|---|---|---|---|
@@ -953,8 +956,7 @@ Every measurement above that involves the nonlinear solver was taken with Simple
 GeometricIntegrators 0.21 solves each step with GeometricSolvers, and
 `scripts/study_solver_tolerances.jl` was re-run there (2026-12-13, aarch64, Julia 1.13.5,
 GeometricIntegrators 0.21.1, GeometricIntegratorsBase 0.8.1, GeometricSolvers 0.1.8,
-ElectromagneticFields 0.9.3).
-Three things change.
+ElectromagneticFields 0.9.3). Four things change.
 
 **The stopping rule.** GeometricSolvers stops a solve once the residual norm is at most
 `max(f_abstol, f_reltol ‖F(x₀)‖)`, and `GeometricIntegratorsBase.default_options` sets
@@ -977,15 +979,16 @@ Under SimpleSolvers 0.10, `max_stalls` stopped a solve whose iterate no longer m
 unsatisfiable tolerance cost about four iterations. GeometricSolvers' `max_stalls = 2` does not stop
 these solves: on the 4D guiding centre, 87 of 200 steps run to the cap of 100 iterations, and a step
 costs 23 times the step at `1E-14`. `f_reltol = √eps` does not rescue it, because the relative bound
-lies below `1E-15` after a good initial guess. On the Pauli model, which sits above its floor,
+lies below the floor after a good initial guess. On the Pauli model, which sits above its floor,
 `f_reltol` is now inert unless it is set, and `√eps` saves one iteration per step. The conclusion
 for the options is the same as before: `f_abstol = 1E-12` is comfortable for both, and is what the
 test suite uses.
 
 **`SolovevSymmetricField` caps less often.** At `f_abstol = 1E-12`, `Gauss(2)` on its `odeproblem`
 averages 11.8 iterations and reaches the cap on 2 of 100 steps at `Δt = 1E2`, against 29.4 and 45
-under SimpleSolvers; at its `DEFAULT_TIMESTEP = 1E0` it takes 2.2 iterations and no capped step, as
-before.
+under SimpleSolvers. Those two solves end at residual norms of 11 and 1.0e5, far from any floor, so
+the step size remains the limit. At its `DEFAULT_TIMESTEP = 1E0` it takes 2.2 iterations and no
+capped step, as before.
 
 **The per-step costs.** At `f_abstol = 1E-12`, in ms/step, with Newton at 1.0 iterations on every
 3D and 4D row and 2.0 on the Pauli rows:
@@ -1004,6 +1007,6 @@ before.
 The study times one integration per row with `@elapsed`, not the repeated harness of the A/B/C/D
 table, so these figures compare with each other and not with that table. Two statements of this
 section no longer hold on them. `TokamakMediumCartesian` is now *faster* than the ITER Solov'ev, and
-the 3D `hodeproblem` costs 1.5 times the Pauli one, not two orders of magnitude more.
+the 3D `hodeproblem` costs 1.1 to 1.5 times the Pauli one, not two orders of magnitude more.
 `MidpointExtrapolation(5)` remains the largest single cost: it makes a 3D step about six times
 dearer, for no change in the iteration count.
