@@ -10,7 +10,7 @@ using ChargedParticleDynamics.GuidingCenter3d.TokamakSmallCartesian: FIELD, hami
 
 # See `guiding_center_3d_constraint.jl` for why `f_abstol` cannot be pushed to the round-off floor:
 # `2eps()` leaves the solver no reachable stopping criterion on these models.
-const options = (f_abstol = 1E-12, max_iterations = 50, warn_iterations = 50)
+const options = (f_abstol = 1E-12, max_iterations = 50)
 
 equ = hodeproblem(initial_conditions_default())
 # equ = hodeproblem(initial_conditions_default(); timestep=200.0, timespan=(0.0, 2E5))

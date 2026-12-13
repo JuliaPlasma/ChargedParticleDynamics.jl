@@ -48,7 +48,6 @@ using ChargedParticleDynamics
 using ElectromagneticFields: b♭
 using GeometricIntegrators
 using LinearAlgebra
-using Logging
 using Printf
 
 const G3 = ChargedParticleDynamics.GuidingCenter3d
@@ -103,34 +102,27 @@ mx(ds) = maximum(abs(ds[i]) for i in eachindex(ds))
 # every GuidingCenter3d `initial_conditions_*` returns a NamedTuple (q, p, params)
 initial(M, icsname) = getfield(M, icsname)()
 
+# whether a run took every step of its problem
+function completed(sol, problem)
+    sol.stats.naccept == GeometricIntegrators.GeometricBase.ntime(problem)
+end
+
 # ---------------------------------------------------------------------------------------------
-# A logger that harvests the iteration count out of the "Solver took N iterations." warnings, as in
-# `study_solver_tolerances.jl`. `SimpleSolvers` emits one per solve that reaches `warn_iterations`,
-# so `warn_iterations=1` turns the warning into a per-solve report of the work a step cost. The
-# wording is unchanged in `SimpleSolvers` 0.10, so the match below still holds; the qualified status
-# API (`SimpleSolvers.status`, `SimpleSolvers.isstalled`) is the alternative, but it is not exported
-# and would mean driving the solver a step at a time instead of calling `integrate`.
+# The iteration count of every step, from the callback of `integrate`, as in
+# `study_solver_tolerances.jl`: `integrate` calls `callback(run, n, status)` after each step that it
+# copies into the solution, and `status.iterations` is the work that step's solve cost.
 # ---------------------------------------------------------------------------------------------
 
-mutable struct IterationLogger <: AbstractLogger
+struct IterationLog
     iterations::Vector{Int}
 end
 
-Logging.shouldlog(::IterationLogger, level, _module, group, id) = true
-# `Warn`, not `Debug`: the messages this harvests are warnings, and enabling `Debug` globally would
-# switch on every `@debug` in the integrator stack for the duration.
-Logging.min_enabled_level(::IterationLogger) = Logging.Warn
-Logging.catch_exceptions(::IterationLogger) = false
+IterationLog() = IterationLog(Int[])
 
-function Logging.handle_message(
-        logger::IterationLogger, level, message, _module, group, id,
-        file, line; kwargs...)
-    m = match(r"Solver took (\d+) iterations", string(message))
-    m === nothing || push!(logger.iterations, parse(Int, m.captures[1]))
+function (log::IterationLog)(run, n, status)
+    push!(log.iterations, Int(status.iterations))
     nothing
 end
-
-const ITERLOG = IterationLogger(Int[])
 
 # ---------------------------------------------------------------------------------------------
 # 1. Conditioning of the three pairs
@@ -163,7 +155,7 @@ function conditioning()
 
         @printf("  %-26s %-12s %10.3e %10.3e %10.3e   %11.3e %11.3e %11.3e   %10.3e %8s\n",
             name, coords, b♭(M.FIELD, t, q)..., λ...,
-            G3.compact_denominator(t, M.fieldpoint(M.FIELD, t, q), p),
+            G3.compact_denominator(t, G3.fieldpoint(M.FIELD, t, q), p),
             M.default_constraints())
     end
     flush(stdout)
@@ -206,11 +198,6 @@ in its regularised, pair-independent variant.
 singular one is useless: the multipliers are infinite from the first stage and the solver reports
 the NaN.
 
-It is not especially slow: the backtracking line search checks its anchor before descending, so a
-non-descent direction costs one derivative evaluation rather than a whole ladder, and a solve that
-cannot move its iterate stops after `max_stalls = 2` steps rather than running to `max_iterations`.
-Note that the line-search budget is `linesearch_max_iterations`, default **60**, which is not the
-same quantity as `max_iterations` (default 1000) bounding the outer Newton iteration.
 """
 function variants(M, ic)
     d = M.default_constraints()
@@ -242,6 +229,9 @@ function solve(M, ic, makeproblem)
     try
         problem = makeproblem(ic)
         sol = integrate(problem, METHOD; OPTIONS...)
+        # a `NONFINITE` or `SINGULAR` step ends the run with a warning, and the entries after it keep
+        # the zeros of the new solution, so the final state is read only from a run that took every step
+        completed(sol, problem) || return nothing
         y = vcat(sol.q[end], sol.p[end])
         any(!isfinite, y) && return nothing
 
@@ -254,7 +244,7 @@ function solve(M, ic, makeproblem)
     catch e
         # Reported rather than swallowed: a bare `catch` here renders a `MethodError` or a
         # misconfigured environment as `diverged`, so a broken run reads as a result about the
-        # formulation. A genuine divergence is a `SolverException` or a non-finite state.
+        # formulation. A genuine divergence is a run that ends early or a non-finite state.
         println(stderr, "solve: ", sprint(showerror, e))
         return nothing
     end
@@ -312,7 +302,7 @@ function agreement()
     parameterise the same constrained system, and the compact form agrees with the Hamilton-Dirac one
     it was derived from. `SolovevIterXpoint` is the sharpest case: no component of b vanishes at its
     initial condition, so all three pairs are usable at once, and being curvilinear it is far less
-    stiff than the cartesian charts, so the three agree there to 8E-16 rather than 6E-9.
+    stiff than the cartesian charts, so the three agree there to 9E-16 rather than 2E-9.
 
     Being *usable* and being *well conditioned* are not the same thing, though, and `Dipole3d` is
     where that shows. All three pairs are regular at its initial condition, but the orbit takes b₁ and
@@ -339,10 +329,10 @@ variant that cannot be integrated, having said on stderr why.
 
 Three things here are deliberate, and were not always so.
 
-The iteration counts come from a **separate, untimed** integration. `warn_iterations = 1` makes
-`SimpleSolvers` warn once per solve, and `IterationLogger` string-matches every one of those
-warnings; inside the timed region that is a fixed per-step cost which does not shrink when the
-right-hand side gets cheaper, so it silently compresses every ratio this section reports toward one.
+The iteration counts come from a **separate, untimed** integration, with an `IterationLog` as the
+callback of `integrate`. Inside the timed region the callback would be a fixed per-step cost which
+does not shrink when the right-hand side gets cheaper, so it would compress every ratio this section
+reports toward one.
 
 `@timed` rather than `@elapsed`, over several samples, reporting the minimum. `@elapsed` includes
 garbage collection, and one sample against the ~20 % run-to-run spread of these workloads cannot
@@ -359,7 +349,9 @@ function cost(makeproblem, ic; reps = 5)
         problem = makeproblem(ic)
         nsteps = GeometricIntegrators.GeometricBase.ntime(problem)
 
-        integrate(problem, METHOD; OPTIONS...)     # warm-up, discarded: compiles every path
+        # warm-up, discarded: compiles every path; a run that ends early has no per-step cost
+        completed(integrate(problem, METHOD; OPTIONS...), problem) ||
+            error("the run ended before its last step")
     catch e
         println(stderr, "cost: setup or warm-up failed: ", sprint(showerror, e))
         return nothing
@@ -380,9 +372,9 @@ function cost(makeproblem, ic; reps = 5)
     end
 
     its = try
-        empty!(ITERLOG.iterations)
-        integrate(problem, METHOD; warn_iterations = 1, OPTIONS...)
-        copy(ITERLOG.iterations)
+        log = IterationLog()
+        integrate(problem, METHOD; callback = log, OPTIONS...)
+        log.iterations
     catch e
         println(stderr, "cost: iteration count failed: ", sprint(showerror, e))
         Int[]
@@ -400,8 +392,9 @@ function costs()
     3. What does each formulation cost?
     ===================================
 
-    Per-step wall clock and Newton iteration counts, same workload as section 2. Single sample from
-    `@elapsed` after a discarded warm-up run, so treat differences below ~20 % as noise.
+    Per-step wall clock and Newton iteration counts, same workload as section 2. The minimum of five
+    `@timed` samples after a discarded warm-up run, in milliseconds to three decimals, so a ratio of
+    two small rows carries a few per cent of rounding.
     """)
 
     @printf("  %-26s %-20s %10s %10s %8s\n",
@@ -412,11 +405,7 @@ function costs()
         ic = initial(M, icsname)
 
         for (label, regular, makeproblem) in variants(M, ic)
-            w = if regular
-                with_logger(ITERLOG) do
-                    cost(makeproblem, ic)
-                end
-            end
+            w = regular ? cost(makeproblem, ic) : nothing
             if w === nothing
                 @printf("  %-26s %-20s %10s %10s %8s\n", name, label,
                     regular ? "diverged" : "singular", "-", "-")
@@ -436,41 +425,32 @@ function costs()
 
     Between the formulations there is a great deal to choose. Taking the Hamilton-Dirac form as unity:
 
-      compact, literal    1.02-1.10   it drops the multipliers for a single bracket ratio
-      compact, :parallel  1.11-1.37   the regularised denominator averages all three brackets, so it
+      compact, literal    1.06-1.12   it drops the multipliers for a single bracket ratio
+      compact, :parallel  1.16-1.31   the regularised denominator averages all three brackets, so it
                                       evaluates nine bracket terms where the literal form evaluates three
-      canonicalised        4.8-7.2    ∂λ/∂q and ∂λ/∂p need every second derivative of the field
+      canonicalised        4.9-7.2    ∂λ/∂q and ∂λ/∂p need every second derivative of the field
 
-    Those three read 0.79-0.93, 1.19-1.44 and 9.3-14.8 before two things changed: the right-hand side
-    stopped re-entering the generated field code on every bracket term, and ElectromagneticFields 0.6.3
-    began sharing subexpressions inside it. findings.md separates the two.
-
-    The compact form is no longer cheaper than Hamilton-Dirac at all. It won by evaluating three
-    bracket terms rather than six, each of which re-entered dbᵢdxⱼ from the top; now that the field
-    values are read once per call and shared, that saving is worth almost nothing and what shows
-    instead is the extra work it does for its parallel velocity and the contraction in its momentum
-    equation. The canonicalised row moved furthest, because it is the one dominated by second
-    derivatives and those gained most from the elimination upstream.
+    The compact form is not cheaper than Hamilton-Dirac: with the field values read once per call and
+    shared, its saving of bracket terms is worth almost nothing, and what shows instead is the extra
+    work it does for its parallel velocity and the contraction in its momentum equation.
 
     The canonicalised form is still the one that matters: it buys exact symplecticity rather than
     approximate, and section 2 shows it giving up as much as two or three orders of magnitude of energy
-    conservation and four or five of constraint conservation for it at these step sizes. Those are
-    worst cases and not typical ones — on five of the eleven it is within a factor of two on both, and
-    on TokamakSmallCartesian it conserves energy slightly better.
+    conservation and four of constraint conservation for it at these step sizes. Those are worst cases
+    and not typical ones — on TokamakSmallCartesian and TokamakSmallCylindrical it is within a factor of
+    two on both, and conserves energy slightly better.
 
     A ratio above is a statement about two right-hand sides only where both variants ask the solver for
     the same work, so the ranges exclude the two equilibria where they do not.
 
     Dipole3d runs at 2.0-2.1 Newton iterations per stage across its Hamilton-Dirac, compact and
-    :parallel variants and 4.1 for the canonicalised one, where every other equilibrium here converges
+    :parallel variants and 5.8 for the canonicalised one, where every other equilibrium here converges
     in 1.0, so its ratios measure solver work as much as expressions: compact :parallel comes out at
-    1.13 and the canonicalised form at 12.2.
+    1.26 and the canonicalised form at 21.
 
-    SolovevSymmetricField does produce a canonicalised row, and it should not be read as a cost: that
-    formulation runs at 44.2 iterations per stage there against 1.1 for the others, and section 2 shows
-    what it returns — |ΔH/H| of 1.5e+228 over the same hundred steps. It is the equilibrium where the
-    canonicalised form loses the orbit, and it does so without raising, so the 34x is the solver failing
-    rather than an expression being expensive. Screen these on magnitude, not on whether they threw.
+    SolovevSymmetricField has no canonicalised row: that formulation loses the orbit there, the solve
+    of a step returns a non-finite state, and the run ends with a warning before its last step, so
+    section 2 reports it as diverged. Its other rows run at 1.0-1.1 iterations per stage.
 
     Every other row runs at exactly 1.0.""")
 end

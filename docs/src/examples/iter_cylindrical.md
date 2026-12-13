@@ -95,7 +95,7 @@ floor either: `GeometricIntegratorsBase` scales it as
 `max(8, solversize(method, problem)) * eps(datatype(problem))`, which is `1.8E-15` here. See
 [Model Audit](@ref) for the full reasoning:
 ```@example 1
-options = (f_abstol = 1E-12, max_iterations = 50, warn_iterations = 50)
+options = (f_abstol = 1E-12, max_iterations = 50)
 ```
 
 ## Charged Particle

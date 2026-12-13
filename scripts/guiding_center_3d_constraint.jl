@@ -1,5 +1,4 @@
 using GeometricIntegrators
-using SimpleSolvers: Options
 
 using ElectromagneticFields: b♭
 using ChargedParticleDynamics.GuidingCenter3d: gᵏ, dgᵏdqₗ, dgᵏdpₗ, hamiltonian_u, λₒ, λ₁,
@@ -19,8 +18,9 @@ using ChargedParticleDynamics.GuidingCenter3d.TokamakMediumCartesian: FIELD, ham
 # `f_abstol` is an absolute bound on the residual and has to stay above its round-off floor, which
 # for these models is `‖ϑ‖ eps`. The 1E-14 this script used to ask for is below it, so the solver
 # had no reachable criterion and the line search ran to its 1000-iteration limit on every step.
-# `f_reltol` is left at the `SimpleSolvers` default deliberately; see `test/GuidingCenter3d.jl`.
-const options = (f_abstol = 1E-12, max_iterations = 50, warn_iterations = 50)
+# `f_reltol` is left at the `GeometricIntegratorsBase` default of `0`, so `f_abstol` alone decides
+# when a solve has converged; see `test/GuidingCenter3d.jl`.
+const options = (f_abstol = 1E-12, max_iterations = 50)
 
 equ = hodeproblem(initial_conditions_barely_passing())
 # equ = hodeproblem(initial_conditions_barely_trapped())

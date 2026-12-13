@@ -30,7 +30,7 @@ using PoincareInvariants
 const G3 = ChargedParticleDynamics.GuidingCenter3d
 const G4 = ChargedParticleDynamics.GuidingCenter4d
 
-const OPTIONS = (f_abstol = 1E-12, max_iterations = 50, warn_iterations = 50)
+const OPTIONS = (f_abstol = 1E-12, max_iterations = 50)
 
 # the relative disagreement between the coarse and the fine invariant that ends the usable span
 const AGREEMENT = 1E-10

@@ -1,32 +1,24 @@
 #
-# Why did the ITER-like Solov'ev test blocks take minutes when everything else took seconds?
+# Which absolute tolerance can the nonlinear solve of each model reach, and what does one below
+# its reach cost?
 #
-# The test modules used to request `f_abstol = 1E-15, f_reltol = 1E-15` from the nonlinear solver.
-# `SimpleSolvers` accepts an iterate when
+# GeometricSolvers stops a solve once the residual norm is at most
 #
-#     rfₐ ≤ f_abstol + f_reltol * ‖F(x₀)‖
+#     max(f_abstol, f_reltol * ‖F(x₀)‖)
 #
-# (`assess_convergence` in `nonlinear/nonlinear_solver_status.jl`), i.e. the usual `atol + rtol‖F₀‖`
-# residual test. Setting *both* terms to 1E-15 collapses the right-hand side to ~1E-15 no matter how
-# large the problem is, and in particular removes the relative term — which exists precisely so that
-# a large-magnitude solve can converge once its residual has fallen by `f_reltol` from the initial
-# one. On the ITER-scale problems nothing could then satisfy the criterion, and the solver ran to
-# `max_iterations` (1000 by default) on nearly half of all steps, each iteration costing a
-# ForwardDiff Jacobian and a backtracking line search.
+# with `F(x₀)` the residual of the initial guess. `GeometricIntegratorsBase.default_options` sets
+# `f_reltol = 0`, so `f_abstol` alone ends a solve, and a solve whose residual cannot fall below
+# `f_abstol` runs to `max_iterations` (100 by default).
 #
-# Two distinct things go wrong, and the sections below separate them:
+#   * The residual of the 4D guiding centre carries the momentum equation p = ϑ(q), and ‖ϑ‖ ≈ 15 in
+#     an ITER-scale field, so no residual can be driven below `‖ϑ‖ eps ≈ 3.3E-15`. Section 1
+#     tabulates that floor for each equilibrium.
 #
-#   * `f_abstol = 1E-15` is on its own too small for the 4D guiding centre in an ITER-scale field.
-#     Its residual carries the momentum equation p = ϑ(q), and ‖ϑ‖ ≈ 15 there, so no residual can be
-#     driven below `‖ϑ‖ eps ≈ 3.3E-15`. Section 1 tabulates that floor.
+#   * Section 2 sweeps `f_abstol` and `f_reltol` on three workloads: one above its floor at
+#     `f_abstol = 1E-15`, and two below it.
 #
-#   * The Pauli model is *not* explained that way — its momentum is small (‖p‖ ≈ 0.14, floor
-#     3E-17) and `f_abstol = 1E-15` alone is perfectly fine for it. It only degrades when `f_reltol`
-#     is pinned as well, i.e. it is the loss of the relative term that hurts, not the absolute
-#     bound. Section 2 shows both effects side by side.
-#
-# Section 3 measures the per-step cost of each model/formulation/integrator once the tolerances are
-# sound, which shows that the two slowest 3D blocks in CI were never an ITER effect at all.
+# Section 3 measures the per-step cost of each model, formulation and integrator at the tolerance
+# of the test suite.
 #
 # See the comment on `options` in `test/GuidingCenter3d.jl`.
 #
@@ -36,8 +28,8 @@
 using ChargedParticleDynamics
 using ElectromagneticFields: A♭, b♭
 using GeometricIntegrators
+import GeometricSolvers
 using LinearAlgebra
-using Logging
 using Printf
 
 const GC3 = ChargedParticleDynamics.GuidingCenter3d
@@ -50,35 +42,31 @@ const F_ABSTOL = 1E-12
 mean(x) = isempty(x) ? 0.0 : sum(x) / length(x)
 
 # ---------------------------------------------------------------------------------------------
-# A logger that harvests the iteration count out of the "Solver took N iterations." warnings.
+# The status of every step, from the callback of `integrate`.
 #
-# `SimpleSolvers` emits one per solve that reaches `warn_iterations`, so setting `warn_iterations=1`
-# turns that warning into a per-solve report of how much work the step actually cost. The message is
-# unchanged in `SimpleSolvers` 0.10, so this still works; the alternative is the qualified status API
-# (`SimpleSolvers.status`, `SimpleSolvers.isstalled`), which is deliberately *not* exported and needs
-# the solver to be driven a step at a time rather than through `integrate`.
-#
-# This is not why the test suite has `test/helpers/quiet_solver_warnings.jl`: that asserts that no
-# test file provokes a nonlinear-solver warning at all. See its header.
+# `integrate` calls `callback(run, n, status)` after each step that it copies into the solution, and
+# `status` is the `GeometricSolvers.SolverStatus` of that step's solve: `status.iterations` is the
+# work the step cost, and `status.code == MAXITERS` marks a step that reached `max_iterations`.
 # ---------------------------------------------------------------------------------------------
 
-mutable struct IterationLogger <: AbstractLogger
+"""
+    StepLog()
+
+The iteration count and the return code of each step of a run, collected by calling the log as the
+`callback` of `integrate`.
+"""
+struct StepLog
     iterations::Vector{Int}
+    codes::Vector{GeometricSolvers.ReturnCode}
 end
 
-Logging.shouldlog(::IterationLogger, level, _module, group, id) = true
-Logging.min_enabled_level(::IterationLogger) = Logging.Debug
-Logging.catch_exceptions(::IterationLogger) = false
+StepLog() = StepLog(Int[], GeometricSolvers.ReturnCode[])
 
-function Logging.handle_message(
-        logger::IterationLogger, level, message, _module, group, id,
-        file, line; kwargs...)
-    m = match(r"Solver took (\d+) iterations", string(message))
-    m === nothing || push!(logger.iterations, parse(Int, m.captures[1]))
+function (log::StepLog)(run, n, status)
+    push!(log.iterations, Int(status.iterations))
+    push!(log.codes, status.code)
     nothing
 end
-
-const ITERLOG = IterationLogger(Int[])
 
 """
     solver_work(problem, method; options...)
@@ -88,15 +76,18 @@ behind it. A first integration is discarded so that compilation does not land in
 """
 function solver_work(problem, method; kwargs...)
     nsteps = GeometricIntegrators.GeometricBase.ntime(problem)
-    integrate(problem, method; warn_iterations = 1, kwargs...)
-    empty!(ITERLOG.iterations)
-    elapsed = @elapsed integrate(problem, method; warn_iterations = 1, kwargs...)
-    its = ITERLOG.iterations
+    integrate(problem, method; callback = StepLog(), kwargs...)
+    log = StepLog()
+    elapsed = @elapsed sol = integrate(problem, method; callback = log, kwargs...)
+    # a `NONFINITE` or `SINGULAR` step ends the run, which then has no per-step cost
+    sol.stats.naccept == nsteps ||
+        error("the run ended at step $(sol.stats.naccept + 1) of $(nsteps)")
+    its = log.iterations
     (ms_per_step = elapsed / nsteps * 1E3,
         nsteps = nsteps,
         mean_iterations = mean(its),
         peak_iterations = isempty(its) ? 0 : maximum(its),
-        capped_steps = count(>=(1000), its))
+        capped_steps = count(==(GeometricSolvers.MAXITERS), log.codes))
 end
 
 # ---------------------------------------------------------------------------------------------
@@ -163,20 +154,30 @@ function residual_scales()
 
     println("""
 
-    For the 4D guiding centre this is the whole story: the ITER-like Solov'ev equilibria and
-    `TokamakIterCylindrical` all sit above 1E-15 because ‖A‖ ~ B₀R₀² and ITER has B₀ = 5.3,
-    R₀ = 6.2, while the medium and small tokamaks sit comfortably below it.
+    For the 4D guiding centre, the ITER-like Solov'ev equilibria and `TokamakIterCylindrical` all
+    sit above 1E-15 because ‖A‖ ~ B₀R₀² and ITER has B₀ = 5.3, R₀ = 6.2, while the medium and
+    small tokamaks sit comfortably below it. The Pauli rows sit below it too: their momentum is
+    small, whatever the size of A.
+
     `SolovevSymmetricField` is by far the worst at ‖ϑ‖ ≈ 256, and its difficulty is a step-size
-    limit rather than a tolerance one: at f_abstol = 1E-12, `Gauss(2)` on its `odeproblem` averages
-    29.4 iterations and reaches the iteration cap on 45 of 100 steps at Δt = 1E2, against 2.2
-    iterations and no capped step at the Δt = 1E0 it runs at.
+    limit rather than a tolerance one. `Gauss(2)` on its `odeproblem`, 100 steps at
+    f_abstol = 1E-12:
+    """)
 
-    The Pauli rows are the counterexample that stops this being a complete explanation: their
-    momentum is small, so this floor says `f_abstol = 1E-15` should have been fine — and measured on
-    its own, it is. What broke the Pauli blocks was pinning `f_reltol` as well, which section 2
-    separates out.
+    M = GC4.SolovevSymmetricField
+    @printf("    %8s %12s %14s\n", "Δt", "mean iters", "steps at cap")
+    for Δt in (1E2, M.DEFAULT_TIMESTEP)
+        problem = M.odeproblem(M.initial_conditions_barely_passing();
+            timespan = (0.0, 100Δt), timestep = Δt)
+        log = StepLog()
+        integrate(problem, Gauss(2); f_abstol = F_ABSTOL, callback = log)
+        @printf("    %8.0e %12.1f %10d/%d\n", Δt, mean(log.iterations),
+            count(==(GeometricSolvers.MAXITERS), log.codes), length(log.codes))
+    end
 
-    Either way, this rules out simply dropping the `options` from the test suite.
+    println("""
+
+    So the floor of this table rules out simply dropping the `options` from the test suite.
     `GeometricIntegratorsBase.default_options` scales its tolerance with the stage system,
     `f_abstol = max(8, solversize(method, problem)) * eps(datatype(problem))`, which is 1.8E-15 for
     the 4D guiding centre and Pauli solves and 2.7E-15 for the 3D `hodeproblem` — both still below
@@ -187,9 +188,10 @@ end
 # 2. Which knob is responsible
 # ---------------------------------------------------------------------------------------------
 
-# (label, options) — `f_reltol` unset means it keeps its default of √eps.
+# (label, options) — `f_reltol` unset means it keeps the `GeometricIntegratorsBase` default of 0.
 const TOLERANCE_SETTINGS = (
     ("f_abstol=1E-15, f_reltol=1E-15", (f_abstol = 1E-15, f_reltol = 1E-15)),
+    ("f_abstol=1E-15, f_reltol=√eps", (f_abstol = 1E-15, f_reltol = sqrt(eps()))),
     ("f_abstol=1E-15", (f_abstol = 1E-15,)),
     ("f_abstol=1E-14", (f_abstol = 1E-14,)),
     ("f_abstol=1E-12", (f_abstol = 1E-12,)),
@@ -222,23 +224,30 @@ function tolerance_sweep()
         @printf("    %-34s %12s %12s %10s %14s\n",
             "setting", "ms/step", "mean iters", "peak", "steps at cap")
         for (setting, opts) in TOLERANCE_SETTINGS
-            w = solver_work(makeproblem(), method; opts...)
-            @printf("    %-34s %12.3f %12.1f %10d %10d/%d\n",
-                setting, w.ms_per_step, w.mean_iterations, w.peak_iterations,
-                w.capped_steps, w.nsteps)
+            try
+                w = solver_work(makeproblem(), method; opts...)
+                @printf("    %-34s %12.3f %12.1f %10d %10d/%d\n",
+                    setting, w.ms_per_step, w.mean_iterations, w.peak_iterations,
+                    w.capped_steps, w.nsteps)
+            catch e
+                @printf("    %-34s %s\n", setting, sprint(showerror, e))
+            end
         end
         println()
     end
 
-    println("""    The 4D guiding centre degrades from `f_abstol = 1E-15` alone, and recovers between
-    1E-15 and 1E-14 — exactly where section 1 puts its floor. The Pauli model is untouched by
-    `f_abstol = 1E-15` and only degrades once `f_reltol = 1E-15` is added on top, so for it the
-    damage is the loss of the relative term. The medium tokamak is flat across every setting: its
-    floor is 2.6E-16, so even the tightest combination was reachable.
+    println("""    The 4D guiding centre degrades at `f_abstol = 1E-15` whatever `f_reltol` is, and recovers
+    between 1E-15 and 1E-14 — exactly where section 1 puts its floor. Below the floor a solve does
+    not stall out: it runs to `max_iterations` on a large share of the steps, so a tolerance below
+    the floor multiplies the cost per step. `f_reltol = √eps` does not help it, because the relative
+    bound `f_reltol ‖F(x₀)‖` lies below 1E-15 when the initial guess is good.
 
-    `f_abstol = 1E-12` with `f_reltol` left alone is the only setting that is comfortable for all
-    three, which is what the test suite now uses. The final state is unchanged to ~1E-14 across
-    every row — the extra hundreds of iterations per step buy nothing at all.""")
+    The Pauli model and the medium tokamak sit above their floors at every setting. Below 1E-14 they
+    take about one more iteration per step, and `f_reltol = √eps` saves that iteration, because
+    their relative bound lies above 1E-15.
+
+    `f_abstol = 1E-12` with `f_reltol` at its default of 0 is comfortable for all three, and is what
+    the test suite uses.""")
 end
 
 # ---------------------------------------------------------------------------------------------
@@ -301,10 +310,11 @@ function step_costs()
 
     println("""
 
-    Once the tolerance is sound, the remaining spread has nothing to do with ITER. The 3D `hodeproblem`
-    path costs orders of magnitude more per step than the Pauli `hodeproblem` even though Newton converges
-    in one iteration, and `TokamakMediumCartesian` is *slower* than the ITER Solov'ev — so the two
-    ten-minute 3D blocks in CI were a step-count and per-step-cost problem, not a convergence one.
+    Once the tolerance is sound, the remaining spread has nothing to do with ITER: Newton converges
+    in one or two iterations on every row. On the 3D `hodeproblem`, `MidpointExtrapolation(5)` as
+    the initial guess costs more than the solve itself, about six times the step with the default
+    initial guess, and it buys no iteration. Without it, the 3D `hodeproblem` costs about 1.5 times
+    the Pauli `hodeproblem`.
 
     The cost is not nested ForwardDiff over the second derivatives of the Hamiltonian: `hodeproblem`
     never evaluates one, and only `hodeproblem_canonical` does. Each right-hand side evaluates the
@@ -314,14 +324,9 @@ function step_costs()
 end
 
 function main()
-    logger = global_logger(ITERLOG)
-    try
-        residual_scales()
-        tolerance_sweep()
-        step_costs()
-    finally
-        global_logger(logger)
-    end
+    residual_scales()
+    tolerance_sweep()
+    step_costs()
 end
 
 main()
