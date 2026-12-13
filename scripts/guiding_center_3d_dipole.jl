@@ -1,4 +1,5 @@
 using GeometricIntegrators
+import GeometricSolvers
 
 using ElectromagneticFields: b♭
 
@@ -21,9 +22,8 @@ equ = hodeproblem(initial_conditions_dipole())
 sol = integrate(equ, PartitionedGauss(1); options...)
 # sol = integrate(equ, PartitionedGauss(1); initialguess=NoInitialGuess(), options...)
 # sol = integrate(equ, PartitionedGauss(1); initialguess=MidpointExtrapolation(2), options...)
-# sol = integrate(equ, PartitionedGauss(1); initialguess=NoInitialGuess(), linesearch=Bisection(), options...)
-# sol = integrate(equ, PartitionedGauss(1); initialguess=NoInitialGuess(), linesearch=BierlaireQuadratic(), options...)
-# sol = integrate(equ, PartitionedGauss(1); solver=PicardMethod(), linesearch=Static(), options...)
+# sol = integrate(equ, PartitionedGauss(1); initialguess=NoInitialGuess(), solver=GeometricSolvers.Newton(; globalization=GeometricSolvers.Bisection()), options...)
+# sol = integrate(equ, PartitionedGauss(1); initialguess=NoInitialGuess(), solver=GeometricSolvers.Newton(; globalization=GeometricSolvers.Backtracking()), options...)
 # sol = integrate(equ, PartitionedGauss(2); initialguess=NoInitialGuess(), options...)
 # sol = integrate(equ, PartitionedGauss(2); initialguess=MidpointExtrapolation(2), options...)
 # sol = integrate(equ, IRK3(); options...)
