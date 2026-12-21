@@ -17,7 +17,7 @@ const EXT_NON_PUBLIC_IMPORTS = (
 
 # `test_explicit_imports(ChargedParticleDynamics)` walks any extension already loaded in the
 # worker process (e.g. under `ParallelTestRunner` worker reuse), so merge `EXT_NON_PUBLIC_IMPORTS`.
-# `no_implicit_imports` is disabled while `src/utils/` keeps implicit imports.
+# `no_implicit_imports` is disabled while `ChargedParticleDynamics` uses implicit imports.
 test_explicit_imports(ChargedParticleDynamics;
     no_implicit_imports = false,
     all_explicit_imports_are_public = (;
