@@ -13,6 +13,7 @@ const TESTS = [
     ],
     "quality" => [
         "Aqua" => "quality/aqua.jl",
+        "ExplicitImports" => "quality/explicit_imports.jl",
         "Plots" => "Plots.jl"
     ],
     "slow" => [
