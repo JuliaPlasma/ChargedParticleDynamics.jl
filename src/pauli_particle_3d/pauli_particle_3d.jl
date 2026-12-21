@@ -1,7 +1,7 @@
 
 using Parameters
 
-using GeometricEquations: HODEProblem, IODEProblem, LODEProblem, PODEProblem
+using GeometricEquations: HODEProblem, IODEProblem, PODEProblem
 import ElectromagneticFields as EMF
 using ..FieldPoints
 

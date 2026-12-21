@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **ExplicitImports checks run in `test/quality/explicit_imports.jl`** in the `quality` test group,
+  covering `ChargedParticleDynamics` and its `ChargedParticlePlots` extension via
+  `test_explicit_imports` (`test/Project.toml` adds `ExplicitImports = "1.15"`), and the unused
+  `LODEProblem` import in `PauliParticle3d` is removed.
 - **`Pkg.test()` runs each test file in a worker process of ParallelTestRunner.jl**, which
   `test/Project.toml` adds at `2.10`; the test files keep their `@safetestset` blocks, so
   `SafeTestsets` stays. `test/runtests.jl` lists the files in one table, group → label → path. A
