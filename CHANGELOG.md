@@ -25,10 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   GeometricSolvers in place of SimpleSolvers; `test/Project.toml` bounds it at `"0.21"`. Its
   requirements raise the package's floors to `julia = "1.13"`, `GeometricEquations = "0.21.9"` and
   `GeometricSolutions = "0.7.4"`, and `PoincareInvariants` moves to `"0.5.3"`, the lowest release
-  that resolves beside them. The solver options of the tests drop `warn_iterations`, which
-  GeometricIntegratorsBase 0.8 refuses. The solver-warning filter of
-  `test/helpers/quiet_solver_warnings.jl` counts the messages of the module
-  `GeometricIntegratorsBase`, whose run loop now reports a failed step, in place of
+  that resolves beside them. Raising the Julia floor to 1.13 closes K8, the Julia 1.12.7
+  miscompilation of `ElectromagneticFields`'s `DDb` on AMD Zen 4 and Zen 5 CPUs. The solver options
+  of the tests drop `warn_iterations`, which GeometricIntegratorsBase 0.8 refuses. The
+  solver-warning filter of `test/helpers/quiet_solver_warnings.jl` counts the messages of the
+  module `GeometricIntegratorsBase`, whose run loop now reports a failed step, in place of
   `SimpleSolvers`, which no longer warns in this suite; a new core test file,
   `test/integration/quiet_solver_warnings.jl`, checks that the filter counts such a message and
   passes on those of other modules. The 12 assertions on the ensembles of the projected
