@@ -25,8 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `quality` on Ubuntu with Julia 1 only. `harness ci-protection` then derives five required
   checks, the four `Julia` jobs and the doctests, with no ` - <group>` in their names, in place
   of nine.
-- **The tests run on GeometricIntegrators 0.21**, which runs on GeometricIntegratorsBase 0.8 and
-  GeometricSolvers in place of SimpleSolvers; `test/Project.toml` bounds it at `"0.21.2"`. Its
+- **The tests run on GeometricIntegrators 0.22**, which runs on GeometricIntegratorsBase 0.8 and
+  GeometricSolvers in place of SimpleSolvers; `test/Project.toml` bounds it at `"0.22"`. Its
   requirements raise the package's floors to `julia = "1.13"`, `GeometricEquations = "0.21.9"` and
   `GeometricSolutions = "0.7.4"`, and `PoincareInvariants` moves to `"0.5.3"`, the lowest release
   that resolves beside them. Raising the Julia floor to 1.13 closes K8, the Julia 1.12.7
@@ -36,16 +36,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   module `GeometricIntegratorsBase`, whose run loop now reports a failed step, in place of
   `SimpleSolvers`, which no longer warns in this suite; a new core test file,
   `test/integration/quiet_solver_warnings.jl`, checks that the filter counts such a message and
-  passes on those of other modules. The bound `"0.21.2"` is the first release that integrates the
-  ensemble of a projected method (JuliaGNI/GeometricIntegrators.jl#317), which closes K9: the 12
-  assertions on the ensembles of the projected `VPRKGauss(2)` in
-  `test/integration/poincare_invariants.jl` are plain `@test`s, with their bounds unchanged. That
-  file and `scripts/study_poincare_invariants.jl` give the solver `f_reltol = 0`, because a
-  projected method drops this default when it is given another option (`KNOWN_ISSUES.md` K11).
-- **`scripts/` and the documentation run on GeometricIntegrators 0.21.** `scripts/Project.toml`
-  bounds GeometricIntegrators at `"0.21"` and depends on GeometricSolvers `"0.1.8"` in place of
+  passes on those of other modules. GeometricIntegrators integrates the ensemble of a projected
+  method from 0.21.2 (JuliaGNI/GeometricIntegrators.jl#317), which closes K9: the 12 assertions on
+  the ensembles of the projected `VPRKGauss(2)` in `test/integration/poincare_invariants.jl` are
+  plain `@test`s, with their bounds unchanged. The bound `"0.22"` is the first release whose
+  projected methods keep the solver default `f_reltol = 0` when they are given another option
+  (JuliaGNI/GeometricIntegrators.jl#334), which closes K11; with 0.21.2, four of these assertions
+  fail unless the options name `f_reltol = 0`.
+- **`scripts/` and the documentation run on GeometricIntegrators 0.22.** `scripts/Project.toml`
+  bounds GeometricIntegrators at `"0.22"` and depends on GeometricSolvers `"0.1.8"` in place of
   SimpleSolvers and GeometricIntegratorsBase; `docs/Project.toml` bounds GeometricIntegrators at
-  `"0.21"`. The solver options of the scripts and of `docs/src/examples/iter_cylindrical.md` drop
+  `"0.22"`. The solver options of the scripts and of `docs/src/examples/iter_cylindrical.md` drop
   `warn_iterations` and `verbosity`, which GeometricIntegratorsBase 0.8 refuses.
   `scripts/study_solver_tolerances.jl` and `scripts/study_guiding_center_3d_conditioning.jl` read
   each step's iteration count and return code from the `callback` of `integrate`, in place of
@@ -56,8 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   iterations, and the canonicalised form on `SolovevSymmetricField` now ends with `NONFINITE` at
   step 3. The tolerance study gains a row with `f_reltol = √eps` and measures the
   `SolovevSymmetricField` iteration counts that it used to quote. Every script in `scripts/` runs to
-  its end on the new environment, which closes K5; the printed conclusions of the six other studies
-  were not compared with their new output (K10).
+  its end on GeometricIntegrators 0.21.1, which closes K5; the printed conclusions of the six other
+  studies were not compared with their new output (K10).
 - **The package allows GeometricSolutions 0.8**: `GeometricSolutions = "0.7.4"` becomes
   `"0.7.4, 0.8"`. The one breaking change of 0.8 is that `TimeSeries` loses the type parameter `N`,
   its number of steps. The methods of this package name `TimeSeries` without parameters, so they
