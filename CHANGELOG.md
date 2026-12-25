@@ -57,8 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   iterations, and the canonicalised form on `SolovevSymmetricField` now ends with `NONFINITE` at
   step 3. The tolerance study gains a row with `f_reltol = √eps` and measures the
   `SolovevSymmetricField` iteration counts that it used to quote. Every script in `scripts/` runs to
-  its end on the new environment, which closes K5; the printed conclusions of the six other studies
-  were not compared with their new output (K10).
+  its end on GeometricIntegrators 0.21.1, which closes K5; the printed conclusions of the six other
+  studies were not compared with their new output (K10).
 - **The package allows GeometricSolutions 0.8**: `GeometricSolutions = "0.7.4"` becomes
   `"0.7.4, 0.8"`. The one breaking change of 0.8 is that `TimeSeries` loses the type parameter `N`,
   its number of steps. The methods of this package name `TimeSeries` without parameters, so they
