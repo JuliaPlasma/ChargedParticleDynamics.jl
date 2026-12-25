@@ -32,7 +32,11 @@ using Test
 export invariant, invariant_error
 export NLOOP, NSURFACE, SMALL, TEST_SETTINGS
 
-const OPTIONS = (f_abstol = 1E-12, max_iterations = 50)
+# `f_reltol = 0` is the default of `integrate`, but the projection step of a projected method drops
+# that default as soon as it is given an option, and its solver then stops at the relative tolerance
+# `√eps` (K11 in `KNOWN_ISSUES.md`). That costs the medium cylindrical and the small cartesian
+# tokamak three to four decades of the invariant.
+const OPTIONS = (f_abstol = 1E-12, f_reltol = 0.0, max_iterations = 50)
 
 const NLOOP = 200
 const NSURFACE = 351
@@ -138,23 +142,16 @@ end
 
         @test invariant_error(M.poincare_invariant_1st(NLOOP), M.loop_odeproblem(; kw...),
             M.loop_ensemble, Gauss(2)) < ode
-        # The ensemble of a projected method raises a `MethodError` on GeometricIntegrators 0.21;
-        # see K9 in `KNOWN_ISSUES.md`. The theta pinch runs the unprojected method and passes.
-        if name == :ThetaPinchField
-            @test invariant_error(
-                M.poincare_invariant_1st(NLOOP), M.loop_iodeproblem(; kw...),
-                M.loop_ensemble, vprk; vkw...) < iode
-        else
-            @test_broken invariant_error(M.poincare_invariant_1st(NLOOP), # GeometricIntegrators.jl#317, K9
-                M.loop_iodeproblem(; kw...), M.loop_ensemble, vprk; vkw...) < iode
-        end
+        @test invariant_error(M.poincare_invariant_1st(NLOOP), M.loop_iodeproblem(; kw...),
+            M.loop_ensemble, vprk; vkw...) < iode
 
         isdefined(M, :surface_odeproblem) || continue
         @test invariant_error(
             M.poincare_invariant_2nd(NSURFACE), M.surface_odeproblem(; kw...),
             M.surface_ensemble, Gauss(2)) < ode
-        @test_broken invariant_error(M.poincare_invariant_2nd(NSURFACE), # GeometricIntegrators.jl#317, K9
-            M.surface_iodeproblem(; kw...), M.surface_ensemble, vprk; vkw...) < iode
+        @test invariant_error(
+            M.poincare_invariant_2nd(NSURFACE), M.surface_iodeproblem(; kw...),
+            M.surface_ensemble, vprk; vkw...) < iode
     end
 end
 
