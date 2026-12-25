@@ -58,6 +58,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `SolovevSymmetricField` iteration counts that it used to quote. Every script in `scripts/` runs to
   its end on the new environment, which closes K5; the printed conclusions of the six other studies
   were not compared with their new output (K10).
+- **The package allows GeometricSolutions 0.8**: `GeometricSolutions = "0.7.4"` becomes
+  `"0.7.4, 0.8"`. The one breaking change of 0.8 is that `TimeSeries` loses the type parameter `N`,
+  its number of steps. The methods of this package name `TimeSeries` without parameters, so they
+  dispatch as before, and no code changes.
 
 ### Fixed
 
