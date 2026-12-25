@@ -91,14 +91,14 @@
 - **kind:** not verified
 - **found:** 2026-12-13
 
-### K11 · A projected method that is given any solver option solves its projection step only to the relative tolerance `√eps`.
+### K11 · A projected method that is given a solver option but no `f_reltol` solves its projection step only to the relative tolerance `√eps`.
 
 - **location:** `docs/src/examples/iter_cylindrical.md` `vsol = integrate(vode, SymmetricProjection(VPRKLobattoIIIAIIIB(2)); options...)`
 - **evidence:** `ProjectionIntegrator` of GeometricIntegrators 0.21.2 passes
   `isempty(options) ? default_options(projectionmethod, problem) : options` to its solver
   (`src/projections/projection.jl:80`), where `GeometricIntegrator` merges the options into the
-  defaults. The default `f_reltol = 0` is then lost, and GeometricSolvers' `√eps` applies. The
-  relative error of the invariants of the 4D guiding centre with
+  defaults. The defaults `f_reltol = 0` and `min_iterations = 1` are then lost, and GeometricSolvers'
+  `√eps` and `0` apply. The relative error of the invariants of the 4D guiding centre with
   `SymmetricProjection(VPRKGauss(2))`, `f_abstol = 1E-12` and `max_iterations = 50`, at the settings
   of `test/integration/poincare_invariants.jl` (2026-12-25, aarch64):
 
@@ -111,6 +111,8 @@
 
   `test/integration/poincare_invariants.jl` and `scripts/study_poincare_invariants.jl` give
   `f_reltol = 0`. The three projected runs of `docs/src/examples/iter_cylindrical.md` and those of
-  `test/GuidingCenter4d.jl` do not; the effect on them is not measured.
+  `test/GuidingCenter4d.jl` do not; the effect on them is not measured. For the projection step, two
+  texts are therefore wrong: `docs/src/audit.md` `Caller options are merged into that default` and
+  `test/GuidingCenter4d.jl` `floor and why`, which says that `f_reltol` is left at its default.
 - **kind:** upstream
 - **found:** 2026-12-25
