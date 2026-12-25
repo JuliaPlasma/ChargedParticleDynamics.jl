@@ -32,11 +32,7 @@ using Test
 export invariant, invariant_error
 export NLOOP, NSURFACE, SMALL, TEST_SETTINGS
 
-# `f_reltol = 0` is the default of `integrate`, but the projection step of a projected method drops
-# that default as soon as it is given an option, and its solver then stops at the relative tolerance
-# `√eps` (K11 in `KNOWN_ISSUES.md`). That costs the medium cylindrical and the small cartesian
-# tokamak three to four decades of the invariant.
-const OPTIONS = (f_abstol = 1E-12, f_reltol = 0.0, max_iterations = 50)
+const OPTIONS = (f_abstol = 1E-12, max_iterations = 50)
 
 const NLOOP = 200
 const NSURFACE = 351
