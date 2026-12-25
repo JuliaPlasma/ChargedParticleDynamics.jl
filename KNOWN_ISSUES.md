@@ -71,24 +71,6 @@
 - **kind:** upstream
 - **found:** #62
 
-### K9 · An ensemble of a projected method raises a `MethodError` on GeometricIntegrators 0.21.
-
-- **location:** `test/integration/poincare_invariants.jl` `@test_broken invariant_error(M.poincare_invariant_1st(NLOOP),`
-- **evidence:** The ensemble `integrate` of GeometricIntegratorsBase 0.8.1 builds each member as
-  `GeometricIntegrator(member, method(int), caches(int), solver(int), iguess(int))`
-  (`src/integrator.jl:235-236`). GeometricIntegrators 0.21.0 defines
-  `caches(int::ProjectionIntegrator)` as a function of its own (`src/projections/projection.jl:123`),
-  which does not extend GeometricIntegratorsBase's, so the call fails before the first step; even
-  with the method, the 5-argument constructor drops the projection's sub-integrator. Integrating
-  `SymmetricField.loop_ensemble` of the 4D guiding centre with `SymmetricProjection(VPRKGauss(2))`
-  raises `MethodError: no method matching caches(::GeometricIntegrators.Integrators.ProjectionIntegrator{…})`.
-  The loop and surface assertions of the projected method in the 4D testset of
-  `test/integration/poincare_invariants.jl` are therefore `@test_broken` for the six models other
-  than the theta pinch, 12 assertions in all; a fix shows as an Unexpected Pass. Upstream issue:
-  JuliaGNI/GeometricIntegrators.jl#317.
-- **kind:** upstream
-- **found:** 2026-12-12
-
 ### K10 · The printed conclusions of six studies and their sections of `docs/src/findings.md` are not compared with their output on GeometricIntegrators 0.21.
 
 - **location:** `scripts/`
@@ -108,3 +90,27 @@
   p's history[1] and history[2] are identical!", 30 MAXITERS warnings and 2 STALLED warnings.
 - **kind:** not verified
 - **found:** 2026-12-13
+
+### K11 · A projected method that is given any solver option solves its projection step only to the relative tolerance `√eps`.
+
+- **location:** `docs/src/examples/iter_cylindrical.md` `vsol = integrate(vode, SymmetricProjection(VPRKLobattoIIIAIIIB(2)); options...)`
+- **evidence:** `ProjectionIntegrator` of GeometricIntegrators 0.21.2 passes
+  `isempty(options) ? default_options(projectionmethod, problem) : options` to its solver
+  (`src/projections/projection.jl:80`), where `GeometricIntegrator` merges the options into the
+  defaults. The default `f_reltol = 0` is then lost, and GeometricSolvers' `√eps` applies. The
+  relative error of the invariants of the 4D guiding centre with
+  `SymmetricProjection(VPRKGauss(2))`, `f_abstol = 1E-12` and `max_iterations = 50`, at the settings
+  of `test/integration/poincare_invariants.jl` (2026-12-25, aarch64):
+
+  | equilibrium | invariant | `f_reltol` not given | `f_reltol = 0` |
+  |:--|:--|--:|--:|
+  | `TokamakMediumCylindrical` | loop | 2.2e-9 | 9.0e-13 |
+  | `TokamakMediumCylindrical` | surface | 3.1e-9 | 4.8e-13 |
+  | `TokamakSmallCartesian` | loop | 1.6e-6 | 2.9e-10 |
+  | `TokamakSmallCartesian` | surface | 9.9e-7 | 4.1e-11 |
+
+  `test/integration/poincare_invariants.jl` and `scripts/study_poincare_invariants.jl` give
+  `f_reltol = 0`. The three projected runs of `docs/src/examples/iter_cylindrical.md` and those of
+  `test/GuidingCenter4d.jl` do not; the effect on them is not measured.
+- **kind:** upstream
+- **found:** 2026-12-25
