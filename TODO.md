@@ -22,10 +22,10 @@ Released as part of 0.4.0; see the CHANGELOG. `test/`, `docs/` and `scripts/` ar
 0.17.0, SimpleSolvers 0.10.1 and GeometricIntegratorsBase 0.5.1, each bounded in the environment
 that resolves it.
 
-The suite now emits **no** nonlinear-solver warnings and `runtests.jl` asserts that per test file,
-which replaces both the un-asserted count this section wanted repurposed and the `@test_nowarn`
-that was abandoned as platform-dependent. The 1853 messages it started from had three causes, all
-real and all fixed: `GuidingCenter4d.SolovevSymmetricField` running its `ode` orbits at a step size
+The suite now emits **no** nonlinear-solver warnings and each test file asserts that through
+`test/helpers/quiet_solver_warnings.jl`, which replaces both the un-asserted count this section
+wanted repurposed and the `@test_nowarn` that was abandoned as platform-dependent. The 1853
+messages it started from had three causes, all real and all fixed: `GuidingCenter4d.SolovevSymmetricField` running its `ode` orbits at a step size
 where they could not converge (1616), one Pauli `iodeproblem()` left at the module default
 `Δt = 500` (174), and the unconfigured calls exercising the old flat `f_abstol = 8eps()` library
 default (the rest), which `GeometricIntegratorsBase` 0.5.1 fixed upstream.
@@ -150,7 +150,7 @@ Five of the seven commented-out 3D test blocks are re-enabled. The two that are 
 `guiding_center_3d_loop_ode` and `guiding_center_3d_surface_ode`, which this package no longer
 defines. See the note where those blocks used to be. Their loop and surface problems are
 `loop_hodeproblem` and `surface_hodeproblem` and their siblings, and their invariants are tested in
-`test/poincare_invariants_tests.jl`.
+`test/integration/poincare_invariants.jl`.
 
 Two things this left open, neither of them about the constraint pair:
 
@@ -352,7 +352,7 @@ slow manifold needs both.
 Worth doing as a `initial_conditions_slow_manifold(x, u, μ)` that applies both corrections, with the
 drift and gyroradius written out locally rather than by depending on `GuidingCenter4d`. It would make the
 Pauli family directly comparable with the guiding centre one at whatever order is wanted, and would give
-the `test/model_agreement_tests.jl` threshold a reason to be tight rather than merely measured.
+the `test/integration/model_agreement.jl` threshold a reason to be tight rather than merely measured.
 
 ## Should `ωabs` carry the chart's orientation? — answered: no, and it was a bug
 
@@ -378,7 +378,7 @@ Rescaling by the *physical* `B*∥` instead — the other option this section li
 now for a stated reason: it is a scalar rather than a density, so the right-hand side would no longer be
 a pure coordinate curl and would lose the divergence-free property that is the module's reason to exist.
 
-`test/gyro_kinetics_4d_tests.jl` asserts `ωabs > 0` for all eight, checks each chart's generated
+`test/GyroKinetics4d.jl` asserts `ωabs > 0` for all eight, checks each chart's generated
 `orientation()` against the bare contraction this package computes, and compares the physical
 toroidal velocity across all three charts of the small tokamak — the one statement that is not a
 magnitude.
@@ -420,7 +420,7 @@ here rather than lost in a pull request thread.
   anything the audit did. Selecting the pair per equilibrium lifted that: nine of the eleven
   integrate from their point initial conditions, and the other two (`SymmetricField`,
   `ThetaPinchField`) ship Poincaré-invariant loops rather than initial conditions, and integrate
-  through their loop and surface problems in `test/poincare_invariants_tests.jl`.
+  through their loop and surface problems in `test/integration/poincare_invariants.jl`.
 * **The SciML reformat landed in the same commits as the semantic changes**, which makes several
   equilibrium modules read as whole-file rewrites; `git diff -w` is the way to review them. Worth
   keeping formatting sweeps to their own commit next time, now that `.JuliaFormatter.toml` exists
@@ -442,7 +442,7 @@ except which pair each equilibrium should *prefer* among those that are regular 
 on it. A threshold was considered and rejected: which orbits exhaust the solver's iteration budget
 is platform-dependent by construction, which is the whole reason the warnings are filtered, so any
 bound tight enough to catch a regression would also flake. The comments in
-`test/quiet_solver_warnings.jl` and `test/guiding_center_3d_tests.jl` now say so instead of
+`test/helpers/quiet_solver_warnings.jl` and `test/GuidingCenter3d.jl` now say so instead of
 claiming otherwise.
 
 **The noncanonical charged particle's `SODE` stays cartesian.** Making the model curvilinear made

@@ -970,6 +970,105 @@ end
     end
 end
 
+@safetestset "4D guiding centre: dH matches finite differences of H and λ solves Ω λ = dH                         " begin
+    using ChargedParticleDynamics.GuidingCenter4d
+    using ..StructureTestUtils
+    using Test
+
+    G = GuidingCenter4d
+
+    for M in (G.SolovevIterXpoint, G.TokamakMediumCartesian, G.TokamakSmallToroidal)
+        ic = M.initial_conditions_barely_passing()
+        t = 0.0
+        q = ic.q .+ 0.01 .* [1.0, 2.0, 3.0, 0.0]
+
+        par0 = ic.params
+        Ω = zeros(4, 4)
+        G.ω(Ω, t, q, par0)
+        @test Ω ≈ -transpose(Ω)
+
+        θ0 = zeros(4)
+        G.ϑ(θ0, t, q, par0)
+        atol_ω = 1e-8 * max(1.0, maximum(abs, θ0))
+        ϑi(x, i) = (θ = zeros(4); G.ϑ(θ, t, x, par0); θ[i])
+        for i in 1:4, j in 1:4
+
+            num = central_difference(x -> ϑi(x, i), q, j) -
+                  central_difference(x -> ϑi(x, j), q, i)
+            @test isapprox(Ω[i, j], num; rtol = 1e-5, atol = atol_ω)
+        end
+
+        for μ in (ic.params.μ, 0.3)
+            par = (field = M.FIELD, μ = μ)
+            dh = zeros(4)
+            G.dH(dh, t, q, par)
+            fd = [central_difference(x -> G.hamiltonian(t, x, par), q, i) for i in 1:4]
+            atol_dh = 1e-9 * max(1.0, abs(G.hamiltonian(t, q, par)))
+            @test isapprox(dh, fd; rtol = 1e-6, atol = atol_dh)
+
+            λ = zeros(4)
+            G.guiding_center_4d_λ(λ, t, q, par)
+            @test isapprox(λ, Ω \ dh; rtol = 1e-12, atol = 1e-14)
+            @test isapprox(Ω * λ, dh; rtol = 1e-10, atol = 1e-14)
+
+            v = zeros(4)
+            G.guiding_center_4d_v(v, t, q, par)
+            @test isapprox(λ, -v; rtol = 1e-10, atol = 1e-14)
+        end
+    end
+end
+
+@safetestset "InitialConditions: guiding_center preserves X, u and μ                                              " begin
+    using ChargedParticleDynamics
+    using ChargedParticleDynamics.GuidingCenter4d: TokamakIterCylindrical
+    using ElectromagneticFields: from_cartesian
+    using Test
+
+    field = TokamakIterCylindrical.FIELD
+    X = Vector(from_cartesian(field, 0.0, [7.0, 0.0, 0.0]))
+
+    ics = InitialConditions(X, 0.3, π / 4, 1E6, md, 1, field)
+    q, μ = guiding_center(ics)
+    @test ics.u > 0
+    @test q[1:3] == ics.X
+    @test q[4] == ics.u
+    @test μ == ics.μ
+
+    for u₀ in (0.25, -0.25)
+        ics_gc = InitialConditionsGC(X, 0.3, u₀, 1E-3, md, 1, field)
+        q_gc, μ_gc = guiding_center(ics_gc)
+        @test q_gc[1:3] == ics_gc.X
+        @test q_gc[4] == u₀
+        @test μ_gc == 1E-3
+    end
+end
+
+@safetestset "Pauli particle 3D: hamiltonian matches kinetic, magnetic-moment and potential terms                 " begin
+    using ChargedParticleDynamics.PauliParticle3d
+    using ElectromagneticFields: A♭, B, g♭, φ
+    using LinearAlgebra: dot
+    using Test
+
+    P = PauliParticle3d
+
+    for M in (P.TokamakSmallCartesian, P.TokamakSmallCylindrical,
+        P.TokamakSmallToroidal, P.SolovevIterXpoint)
+        ic = M.initial_conditions_barely_passing()
+        t = 0.0
+        q = ic.q .+ 0.01 .* [1.0, 2.0, 3.0]
+        v = [0.3, -0.2, 0.4]
+        field = M.FIELD
+        g = g♭(field, t, q)
+        p = Vector(g * v .+ A♭(field, t, q))
+
+        for μ in (ic.params.μ, 0.3)
+            par = (field = field, μ = μ)
+            expected = 0.5 * dot(v, g * v) + μ * B(field, t, q) + φ(field, t, q)
+            @test isapprox(P.hamiltonian(t, q, p, par), expected; rtol = 1e-12)
+        end
+    end
+end
+
 # This file is expected to be silent, and a nonlinear-solver warning from it is a regression — a
 # tolerance that has slipped below a residual floor, or a time step at which the integrators stop
 # converging. See the header of `helpers/quiet_solver_warnings.jl` for why this is assertable at
@@ -979,7 +1078,7 @@ suppressed_warning_count() > 0 &&
     @info "Suppressed $(suppressed_warning_count()) nonlinear-solver warnings " *
           "(see test/helpers/quiet_solver_warnings.jl)" suppressed_warning_counts()
 
-# For non-negative counts the two assertions are one statement; see K1 in `KNOWN_ISSUES.md`.
+# For non-negative counts the two assertions are one statement; see issue #75.
 @testset "Nonlinear solver stays quiet" begin
     @test all(iszero, values(suppressed_warning_counts()))
     @test suppressed_warning_count() == 0

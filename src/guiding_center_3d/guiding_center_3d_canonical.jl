@@ -342,7 +342,7 @@ end
 # which is the sign the quotient rule gives before `-{g₁,H}` is folded back into `λ₂`. The error is
 # proportional to `∂λₒ`, and the whole term is multiplied by a constraint in the right-hand side, so
 # it vanished on the constraint manifold and showed up only as constraint drift — see the
-# finite-difference test in `test/structure_tests.jl`.
+# finite-difference test in `test/integration/structure.jl`.
 function dλ₂dqⱼ(j::Val, t, q, p, params, c)
     -dλₒdqⱼ(j, t, q, p, c) * λ₂(t, q, p, params, c) / λₒ(t, q, p, c) -
     dbracket_gH_dqⱼ(c[1], j, t, q, p, params) / λₒ(t, q, p, c)

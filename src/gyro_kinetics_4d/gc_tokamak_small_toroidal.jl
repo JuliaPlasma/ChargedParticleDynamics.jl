@@ -38,7 +38,7 @@ include("gc_presets.jl")
 # relative energy at `Δs = 1E4` against 1.4E-6 at `Δs = 500` — because the second run silently
 # covers a twentieth of the physical span, `2.5E4` against `4.99E5`, not because it resolves the
 # orbit better. That is why the step is pinned by the rescaling assertion in
-# `test/gyro_kinetics_4d_tests.jl` rather than by an energy threshold, which would prefer the
+# `test/GyroKinetics4d.jl` rather than by an energy threshold, which would prefer the
 # wrong value.
 const DEFAULT_TIMESTEP = 1E4
 const DEFAULT_TIMESPAN = (0.0, 1E7)

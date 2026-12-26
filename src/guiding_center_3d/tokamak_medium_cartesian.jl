@@ -18,7 +18,7 @@ const FIELD = FieldFunctions(AxisymmetricTokamakCartesianEquilibrium(2.0, 5.0, 2
 #
 # It holds a thousand steps at a tenth of the step, and therefore a tenth of the span — `Δt = 0.01` over
 # `t ∈ [0, 10]` gives 2.8E-13, 2.6E-13, 9.6E-08 and 6.7E-15 — so the exception it carries in
-# `test/guiding_center_3d_tests.jl` is a step and a span together, not a step alone. `(g¹, g²)` is not
+# `test/GuidingCenter3d.jl` is a step and a span together, not a step alone. `(g¹, g²)` is not
 # an alternative: it meets a `NaN` or a `SingularException` at every step size from 0.1 down to 0.01.
 # The canonicalised form is the fragile one here, as it is on `SolovevSymmetricField`.
 const DEFAULT_TIMESTEP = 0.1
