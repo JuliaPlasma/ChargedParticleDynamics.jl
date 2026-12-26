@@ -97,7 +97,7 @@ suppressed_warning_count() > 0 &&
     @info "Suppressed $(suppressed_warning_count()) nonlinear-solver warnings " *
           "(see test/helpers/quiet_solver_warnings.jl)" suppressed_warning_counts()
 
-# For non-negative counts the two assertions are one statement; see K1 in `KNOWN_ISSUES.md`.
+# For non-negative counts the two assertions are one statement; see issue #75.
 @testset "Nonlinear solver stays quiet" begin
     @test all(iszero, values(suppressed_warning_counts()))
     @test suppressed_warning_count() == 0

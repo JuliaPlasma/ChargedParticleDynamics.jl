@@ -63,7 +63,7 @@
 # bracket terms rather than the nine that (iii) averages, which is where the 0.86-0.95 relative cost in
 # `docs/src/findings.md` comes from. It is kept because it is the only way to exhibit the pair
 # dependence of Eq. (29) at all, which is what
-# `scripts/study_guiding_center_3d_conditioning.jl` measures; `test/structure_tests.jl` pins both
+# `scripts/study_guiding_center_3d_conditioning.jl` measures; `test/integration/structure.jl` pins both
 # variants against Eq. (29) spelled out from the field functions.
 #
 

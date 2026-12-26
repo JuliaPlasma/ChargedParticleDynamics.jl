@@ -244,7 +244,7 @@ the contraction ``\omega \cdot \partial\vartheta/\partial u`` of the curl of the
     distribution function as `f̃ = ωabs f`; a distribution rescaled by a negative number is not one.
     Carried into the vector field, it made the model **chart-dependent**: the small tokamak's
     cartesian chart circulated the particle one way round the torus and its cylindrical chart the
-    other, for the same physical initial condition. `test/gyro_kinetics_4d_tests.jl` asserts that it
+    other, for the same physical initial condition. `test/GyroKinetics4d.jl` asserts that it
     no longer does.
 
     The magnitude stays chart-dependent through `J`, which is correct for a density and is why the

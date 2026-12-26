@@ -18,7 +18,7 @@ const FIELD = FieldFunctions(AxisymmetricTokamakToroidalEquilibrium())
 # `hodeproblem` and `hodeproblem_compact` hold it at 4.8E-3 relative energy with constraints of
 # 1.5E-8 and 2.2E-8. `hodeproblem_canonical` does not — it throws a `SingularException` at 500 on
 # either regular pair — and carries a smaller step where it is integrated; 250 is the largest it
-# tolerates. See `test/guiding_center_3d_tests.jl`.
+# tolerates. See `test/GuidingCenter3d.jl`.
 const DEFAULT_TIMESTEP = 500.0
 const DEFAULT_TIMESPAN = (0.0, 5E5)
 # const DEFAULT_TIMESTEP = 500.0

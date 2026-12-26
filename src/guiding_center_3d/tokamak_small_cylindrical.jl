@@ -18,7 +18,7 @@ const FIELD = FieldFunctions(AxisymmetricTokamakCylindricalEquilibrium())
 # three formulations hold it on the module's own `:g12` pair — 4.3E-3 relative energy, constraints
 # 6.0E-9, 1.8E-6 and 3.8E-9 over a thousand steps. Its `Cartesian` chart cannot do this at any
 # constraint pair, and its `Toroidal` chart cannot in the canonicalised form; see
-# `test/guiding_center_3d_tests.jl`.
+# `test/GuidingCenter3d.jl`.
 const DEFAULT_TIMESTEP = 500.0
 const DEFAULT_TIMESPAN = (0.0, 5E5)
 # const DEFAULT_TIMESTEP = 500.0
