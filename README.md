@@ -20,7 +20,7 @@ The package organizes its dynamical formulations into five model-family submodul
 - **`PauliParticle3d`**: Three-dimensional Pauli particle dynamics combining full charged-particle motion with the $\mu \lvert B \rvert$ guiding-centre term via a regular Lagrangian (`podeproblem`, `hodeproblem`, `iodeproblem`).
 - **`GuidingCenter3d`**: Constrained canonical three-dimensional guiding-centre dynamics with the parallel velocity eliminated by the constraints $v \times b = 0$ (`hodeproblem`, `hodeproblem_canonical`, `hodeproblem_compact`).
 - **`GuidingCenter4d`**: Degenerate noncanonical four-dimensional guiding-centre dynamics on $q = (X, u)$ built from the one-form $\vartheta = A + u b$ (`odeproblem`, `iodeproblem`, `iodeproblem_λ`, `lodeproblem`, `iodeproblem_dg`, `lodeproblem_formal_lagrangian`).
-- **`GyroKinetics4d`**: Divergence-free four-dimensional gyrokinetic Vlasov characteristics in rescaled time $dt = B^{\star}_{\parallel} \, ds$ for volume-preserving splittings (`odeproblem`, `sodeproblem`).
+- **`GyroKinetics4d`**: Divergence-free four-dimensional gyrokinetic Vlasov characteristics in rescaled time $dt = \omega_{\mathrm{abs}} \, ds$ with $\omega_{\mathrm{abs}} = J B^{\star}_{\parallel}$ (reducing to $B^{\star}_{\parallel} \, ds$ in Cartesian charts) for volume-preserving splittings (`odeproblem`, `sodeproblem`).
 
 ### Equilibria, Utilities, and Diagnostics
 
@@ -48,7 +48,12 @@ Pkg.add(["CairoMakie", "LaTeXStrings"])
 
 ## Quick Start
 
-The example below initializes a 1 MeV deuteron in the cylindrical ITER tokamak equilibrium, constructs a 4D guiding-centre implicit ODE problem, integrates it with a projected variational integrator from `GeometricIntegrators.jl`, and converts the trajectory to Cartesian coordinates:
+The example below initializes a 1 MeV deuteron in the cylindrical ITER tokamak equilibrium, constructs a 4D guiding-centre implicit ODE problem, integrates it with a projected variational integrator from `GeometricIntegrators.jl`, and converts the trajectory to Cartesian coordinates. In addition to `ChargedParticleDynamics`, it imports `ElectromagneticFields` and `GeometricIntegrators` directly:
+
+```julia
+using Pkg
+Pkg.add(["ElectromagneticFields", "GeometricIntegrators"])
+```
 
 ```julia
 using ChargedParticleDynamics
