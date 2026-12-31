@@ -10,7 +10,7 @@
 
 ## Overview
 
-`ChargedParticleDynamics.jl` provides benchmark equations, equilibrium presets, initialization utilities, conservation diagnostics, and plotting recipes for simulating single-particle motion in static electromagnetic fields.
+`ChargedParticleDynamics.jl` provides benchmark equations, equilibrium presets, initialization utilities, conservation diagnostics, and plotting functions for simulating single-particle motion in static electromagnetic fields.
 
 ### Model Families
 
@@ -89,7 +89,7 @@ Full documentation, including normalization conventions, initialization formulas
 ## References
 
 - Xinjie Li, Ruili Zhang, Jian Liu, *Approximately symplectic Runge-Kutta methods for the guiding center dynamics*, Journal of Computational Physics **563**, 115069 (2026), [doi:10.1016/j.jcp.2026.115069](https://doi.org/10.1016/j.jcp.2026.115069).
-- Ruili Zhang, Jian Liu, Tong Liu, Wenxiang Li, Xiaogang Wang, *Canonical Hamiltonian guiding center theory and classical intrinsic magnetic moment*, Frontiers of Physics **21**(2), 026200 (2026).
+- Ruili Zhang, Jian Liu, Tong Liu, Wenxiang Li, Xiaogang Wang, *Canonical Hamiltonian guiding center theory and classical intrinsic magnetic moment*, Frontiers of Physics **21**(2), 026200 (2026), [doi:10.15302/frontphys.2026.026200](https://doi.org/10.15302/frontphys.2026.026200).
 - Jianyuan Xiao, Hong Qin, *Slow manifolds of classical Pauli particle enable structure-preserving geometric algorithms for guiding center dynamics*, [arXiv:2006.03818](https://arxiv.org/abs/2006.03818) (2020).
 - Joshua W. Burby, *Guiding center dynamics as motion on a formal slow manifold in loop space*, Journal of Mathematical Physics **61**, 012703 (2020), [doi:10.1063/1.5119801](https://doi.org/10.1063/1.5119801).
 
